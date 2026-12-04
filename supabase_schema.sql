@@ -1,5 +1,5 @@
 -- ========================================================
--- Ammu's Bookshelf - Supabase Schema
+-- Ammu's Bookshelf - Supabase Schema (Safe, Non-Destructive)
 -- Copy and paste this into your Supabase project's SQL Editor
 -- ========================================================
 
@@ -40,46 +40,63 @@ ALTER TABLE public.books ADD COLUMN IF NOT EXISTS sort_order BIGINT DEFAULT 0;
 
 -- 3. Default Shelves (Simple: Currently Reading & Favorites)
 INSERT INTO public.shelves (name, slug, color, icon)
-VALUES
-    ('Currently Reading', 'currently-reading', '#e07a5f', 'book-open'),
-    ('Favorites', 'favorites', '#81b29a', 'star')
-ON CONFLICT DO NOTHING;
+SELECT 'Currently Reading', 'currently-reading', '#e07a5f', 'book-open'
+WHERE NOT EXISTS (SELECT 1 FROM public.shelves WHERE slug = 'currently-reading');
+
+INSERT INTO public.shelves (name, slug, color, icon)
+SELECT 'Favorites', 'favorites', '#81b29a', 'star'
+WHERE NOT EXISTS (SELECT 1 FROM public.shelves WHERE slug = 'favorites');
 
 -- 4. Enable Row Level Security (RLS) with Public Access (Personal family library)
 ALTER TABLE public.shelves ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.books ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Allow public read access on shelves" ON public.shelves;
-DROP POLICY IF EXISTS "Allow public insert on shelves" ON public.shelves;
-DROP POLICY IF EXISTS "Allow public update on shelves" ON public.shelves;
-DROP POLICY IF EXISTS "Allow public delete on shelves" ON public.shelves;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'shelves' AND policyname = 'Allow public read access on shelves') THEN
+        CREATE POLICY "Allow public read access on shelves" ON public.shelves FOR SELECT USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'shelves' AND policyname = 'Allow public insert on shelves') THEN
+        CREATE POLICY "Allow public insert on shelves" ON public.shelves FOR INSERT WITH CHECK (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'shelves' AND policyname = 'Allow public update on shelves') THEN
+        CREATE POLICY "Allow public update on shelves" ON public.shelves FOR UPDATE USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'shelves' AND policyname = 'Allow public delete on shelves') THEN
+        CREATE POLICY "Allow public delete on shelves" ON public.shelves FOR DELETE USING (true);
+    END IF;
 
-CREATE POLICY "Allow public read access on shelves" ON public.shelves FOR SELECT USING (true);
-CREATE POLICY "Allow public insert on shelves" ON public.shelves FOR INSERT WITH CHECK (true);
-CREATE POLICY "Allow public update on shelves" ON public.shelves FOR UPDATE USING (true);
-CREATE POLICY "Allow public delete on shelves" ON public.shelves FOR DELETE USING (true);
-
-DROP POLICY IF EXISTS "Allow public read access on books" ON public.books;
-DROP POLICY IF EXISTS "Allow public insert on books" ON public.books;
-DROP POLICY IF EXISTS "Allow public update on books" ON public.books;
-DROP POLICY IF EXISTS "Allow public delete on books" ON public.books;
-
-CREATE POLICY "Allow public read access on books" ON public.books FOR SELECT USING (true);
-CREATE POLICY "Allow public insert on books" ON public.books FOR INSERT WITH CHECK (true);
-CREATE POLICY "Allow public update on books" ON public.books FOR UPDATE USING (true);
-CREATE POLICY "Allow public delete on books" ON public.books FOR DELETE USING (true);
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'books' AND policyname = 'Allow public read access on books') THEN
+        CREATE POLICY "Allow public read access on books" ON public.books FOR SELECT USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'books' AND policyname = 'Allow public insert on books') THEN
+        CREATE POLICY "Allow public insert on books" ON public.books FOR INSERT WITH CHECK (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'books' AND policyname = 'Allow public update on books') THEN
+        CREATE POLICY "Allow public update on books" ON public.books FOR UPDATE USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'books' AND policyname = 'Allow public delete on books') THEN
+        CREATE POLICY "Allow public delete on books" ON public.books FOR DELETE USING (true);
+    END IF;
+END $$;
 
 -- 5. Create Storage Bucket for Digital Book Files & Covers
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('books', 'books', true)
 ON CONFLICT (id) DO NOTHING;
 
-DROP POLICY IF EXISTS "Allow public read of books storage" ON storage.objects;
-DROP POLICY IF EXISTS "Allow public upload to books storage" ON storage.objects;
-DROP POLICY IF EXISTS "Allow public update of books storage" ON storage.objects;
-DROP POLICY IF EXISTS "Allow public delete of books storage" ON storage.objects;
-
-CREATE POLICY "Allow public read of books storage" ON storage.objects FOR SELECT USING (bucket_id = 'books');
-CREATE POLICY "Allow public upload to books storage" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'books');
-CREATE POLICY "Allow public update of books storage" ON storage.objects FOR UPDATE USING (bucket_id = 'books');
-CREATE POLICY "Allow public delete of books storage" ON storage.objects FOR DELETE USING (bucket_id = 'books');
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Allow public read of books storage') THEN
+        CREATE POLICY "Allow public read of books storage" ON storage.objects FOR SELECT USING (bucket_id = 'books');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Allow public upload to books storage') THEN
+        CREATE POLICY "Allow public upload to books storage" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'books');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Allow public update of books storage') THEN
+        CREATE POLICY "Allow public update of books storage" ON storage.objects FOR UPDATE USING (bucket_id = 'books');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Allow public delete of books storage') THEN
+        CREATE POLICY "Allow public delete of books storage" ON storage.objects FOR DELETE USING (bucket_id = 'books');
+    END IF;
+END $$;
