@@ -132,3 +132,11 @@ BEGIN
         CREATE POLICY "Allow public delete on media" ON public.media FOR DELETE USING (true);
     END IF;
 END $$;
+
+
+-- 7. Table & Sequence Privileges for anon / authenticated roles
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON TABLE public.shelves TO anon, authenticated;
+GRANT ALL ON TABLE public.books TO anon, authenticated;
+GRANT ALL ON TABLE public.media TO anon, authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
