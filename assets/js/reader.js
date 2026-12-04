@@ -80,14 +80,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const sidebarBookmarkText = document.getElementById('sidebarBookmarkText');
     const btnSidebarDownload = document.getElementById('btnSidebarDownload');
 
-    // State
-    let currentReadingMode = localStorage.getItem('cozy_reading_mode') || 'single';
-    if (window.innerWidth < 640 && currentReadingMode === 'spread') {
-        currentReadingMode = 'single';
-    }
-    let currentFontSize = parseInt(localStorage.getItem('cozy_reader_font_size') || '105', 10);
-    let currentTheme = localStorage.getItem('cozy_reader_theme') || 'theme-sepia';
-    let currentFontFamily = localStorage.getItem('cozy_reader_font') || "'Lora', Georgia, serif";
+    // State (Locked for Ammu: always infinite scroll, warm paper theme, fixed readable font)
+    let currentReadingMode = 'scroll';
+    let currentFontSize = 120;
+    let currentTheme = 'theme-sepia';
+    let currentFontFamily = "'Lora', Georgia, serif";
 
     document.body.className = currentTheme;
     document.documentElement.style.setProperty('--reader-font', currentFontFamily);
@@ -405,12 +402,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         epubViewer.className = `epub-viewer ${mode}-page-mode`;
 
         if (mode === 'scroll') {
-            btnPrevPage.style.display = 'none';
-            btnNextPage.style.display = 'none';
+            if (btnPrevPage) btnPrevPage.style.display = 'none';
+            if (btnNextPage) btnNextPage.style.display = 'none';
             renderPdfScrollMode();
         } else {
-            btnPrevPage.style.display = 'flex';
-            btnNextPage.style.display = 'flex';
+            if (btnPrevPage) btnPrevPage.style.display = 'flex';
+            if (btnNextPage) btnNextPage.style.display = 'flex';
             renderPdfPaginatedMode();
         }
     }
@@ -748,8 +745,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             readerLoader.style.display = 'none';
         };
 
-        btnPrevPage.style.display = mode === 'scroll' ? 'none' : 'flex';
-        btnNextPage.style.display = mode === 'scroll' ? 'none' : 'flex';
+        if (btnPrevPage) btnPrevPage.style.display = mode === 'scroll' ? 'none' : 'flex';
+        if (btnNextPage) btnNextPage.style.display = mode === 'scroll' ? 'none' : 'flex';
     }
 
     function applyMobiModeStyles(doc, mode) {
@@ -805,11 +802,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         epubViewer.className = `epub-viewer ${mode}-page-mode`;
         if (mode === 'scroll') {
             epubViewer.className = 'epub-viewer scroll-mode';
-            btnPrevPage.style.display = 'none';
-            btnNextPage.style.display = 'none';
+            if (btnPrevPage) btnPrevPage.style.display = 'none';
+            if (btnNextPage) btnNextPage.style.display = 'none';
         } else {
-            btnPrevPage.style.display = 'flex';
-            btnNextPage.style.display = 'flex';
+            if (btnPrevPage) btnPrevPage.style.display = 'flex';
+            if (btnNextPage) btnNextPage.style.display = 'flex';
         }
 
         if (rendition) {
@@ -993,12 +990,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    btnModeSingle.addEventListener('click', () => handleSwitchMode('single'));
-    btnModeSpread.addEventListener('click', () => handleSwitchMode('spread'));
-    btnModeScroll.addEventListener('click', () => handleSwitchMode('scroll'));
+    if (btnModeSingle) btnModeSingle.addEventListener('click', () => handleSwitchMode('single'));
+    if (btnModeSpread) btnModeSpread.addEventListener('click', () => handleSwitchMode('spread'));
+    if (btnModeScroll) btnModeScroll.addEventListener('click', () => handleSwitchMode('scroll'));
 
     // --- Navigation Controls ---
-    btnPrevPage.addEventListener('click', (e) => {
+    if (btnPrevPage) btnPrevPage.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (window.SoundFx) window.SoundFx.play('click', 0.28);
@@ -1013,7 +1010,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    btnNextPage.addEventListener('click', (e) => {
+    if (btnNextPage) btnNextPage.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (window.SoundFx) window.SoundFx.play('click', 0.28);
@@ -1113,7 +1110,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (btnSidebarFullscreen) btnSidebarFullscreen.addEventListener('click', toggleFullscreen);
     if (btnMenuFullscreen) {
         btnMenuFullscreen.addEventListener('click', () => {
-            appearanceMenu.classList.remove('show');
+            if (appearanceMenu) appearanceMenu.classList.remove('show');
             toggleFullscreen();
         });
     }
@@ -1122,7 +1119,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (btnSidebarZen) btnSidebarZen.addEventListener('click', toggleZenMode);
     if (btnMenuZen) {
         btnMenuZen.addEventListener('click', () => {
-            appearanceMenu.classList.remove('show');
+            if (appearanceMenu) appearanceMenu.classList.remove('show');
             toggleZenMode();
         });
     }
