@@ -7,7 +7,7 @@
 class StorageEngine {
     constructor() {
         this.dbName = 'CozyNookDB';
-        this.dbVersion = 2;
+        this.dbVersion = 3;
         this.db = null;
         this.lastSyncError = null;
     }
@@ -107,6 +107,9 @@ class StorageEngine {
                     if (!db.objectStoreNames.contains('books')) {
                         const bookStore = db.createObjectStore('books', { keyPath: 'id', autoIncrement: true });
                         bookStore.createIndex('shelf_id', 'shelf_id', { unique: false });
+                    }
+                    if (!db.objectStoreNames.contains('media')) {
+                        db.createObjectStore('media', { keyPath: 'id', autoIncrement: true });
                     }
                 };
 
@@ -665,6 +668,226 @@ class StorageEngine {
             if (!this.db) return resolve(true);
             const tx = this.db.transaction('books', 'readwrite');
             const store = tx.objectStore('books');
+            store.delete(id);
+            tx.oncomplete = () => resolve(true);
+        });
+    }
+
+    // --- MEDIA API (Movies & TV Series) ---
+
+    async getMediaList(searchQuery = '', onlyFavorites = false) {
+        const { url, isEnabled } = this.getSupabaseConfig();
+        let items = [];
+
+        if (isEnabled) {
+            try {
+                const res = await fetch(`${url}/rest/v1/media?select=*&order=created_at.desc`, {
+                    method: 'GET',
+                    headers: this._supabaseHeaders({ 'Cache-Control': 'no-cache' })
+                });
+                if (res.ok) {
+                    const remoteItems = await res.json();
+                    const localItems = await this.getLocalMediaList();
+                    const remoteIds = new Set(remoteItems.map(m => String(m.id)));
+                    for (const lm of localItems) {
+                        if (!remoteIds.has(String(lm.id))) {
+                            await this.deleteLocalMedia(lm.id);
+                        }
+                    }
+                    for (const rm of remoteItems) {
+                        await this.putLocalMedia(Object.assign({}, rm, {
+                            is_favorite: Boolean(rm.is_favorite),
+                            episodes: Array.isArray(rm.episodes) ? rm.episodes : []
+                        }));
+                    }
+                    items = remoteItems;
+                } else {
+                    items = await this.getLocalMediaList();
+                }
+            } catch (err) {
+                console.warn('Could not sync media from Supabase, using offline cache:', err);
+                items = await this.getLocalMediaList();
+            }
+        } else {
+            items = await this.getLocalMediaList();
+        }
+
+        items.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
+        if (onlyFavorites) {
+            items = items.filter(m => Boolean(m.is_favorite));
+        }
+
+        if (searchQuery) {
+            const q = searchQuery.toLowerCase();
+            items = items.filter(m =>
+                (m.title && m.title.toLowerCase().includes(q)) ||
+                (m.description && m.description.toLowerCase().includes(q))
+            );
+        }
+
+        return items;
+    }
+
+    async getMediaItem(id) {
+        id = isNaN(id) ? id : parseInt(id, 10);
+        const { url, isEnabled } = this.getSupabaseConfig();
+
+        if (isEnabled) {
+            try {
+                const res = await fetch(`${url}/rest/v1/media?id=eq.${encodeURIComponent(id)}&select=*`, {
+                    method: 'GET',
+                    headers: this._supabaseHeaders()
+                });
+                if (res.ok) {
+                    const rows = await res.json();
+                    if (rows && rows.length > 0) {
+                        const item = Object.assign({}, rows[0], {
+                            is_favorite: Boolean(rows[0].is_favorite),
+                            episodes: Array.isArray(rows[0].episodes) ? rows[0].episodes : []
+                        });
+                        await this.putLocalMedia(item);
+                        return item;
+                    }
+                }
+            } catch (err) {
+                console.warn('Could not fetch media item from Supabase:', err);
+            }
+        }
+
+        return this.getLocalMediaItem(id);
+    }
+
+    async uploadAssetToSupabase(file, folder = 'media') {
+        const { isEnabled } = this.getSupabaseConfig();
+        if (!isEnabled) {
+            throw new Error('Connect Supabase first to upload video or image files.');
+        }
+        const timestamp = Date.now();
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        return this._uploadToSupabaseStorage(
+            file,
+            `${folder}/${timestamp}_${safeName}`,
+            file.type || 'application/octet-stream'
+        );
+    }
+
+    async saveMediaItem({ title, media_type, description, poster_url, poster_file, video_url, episodes }) {
+        const { url, isEnabled } = this.getSupabaseConfig();
+        let finalPosterUrl = (poster_url || '').trim();
+
+        if (isEnabled && poster_file) {
+            finalPosterUrl = await this.uploadAssetToSupabase(poster_file, 'posters');
+        }
+
+        const payload = {
+            title: (title || '').trim(),
+            media_type: media_type === 'series' ? 'series' : 'movie',
+            description: (description || '').trim(),
+            poster_url: finalPosterUrl,
+            video_url: (video_url || '').trim(),
+            episodes: Array.isArray(episodes) ? episodes : [],
+            is_favorite: false
+        };
+
+        if (isEnabled) {
+            const res = await fetch(`${url}/rest/v1/media`, {
+                method: 'POST',
+                headers: this._supabaseHeaders({
+                    'Content-Type': 'application/json',
+                    'Prefer': 'return=representation'
+                }),
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+                const txt = await res.text();
+                throw new Error(`Could not save media (${res.status}): ${txt}`);
+            }
+            const inserted = await res.json();
+            await this.putLocalMedia(inserted[0]);
+            return inserted[0];
+        }
+
+        const localItem = Object.assign({ id: Date.now(), created_at: new Date().toISOString() }, payload);
+        await this.putLocalMedia(localItem);
+        return localItem;
+    }
+
+    async updateMediaItem(id, updates) {
+        id = isNaN(id) ? id : parseInt(id, 10);
+        const { url, isEnabled } = this.getSupabaseConfig();
+
+        const local = await this.getLocalMediaItem(id);
+        if (local) {
+            await this.putLocalMedia(Object.assign({}, local, updates));
+        }
+
+        if (isEnabled) {
+            try {
+                await fetch(`${url}/rest/v1/media?id=eq.${encodeURIComponent(id)}`, {
+                    method: 'PATCH',
+                    headers: this._supabaseHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify(updates)
+                });
+            } catch (err) {
+                console.warn('Supabase media update failed:', err);
+            }
+        }
+    }
+
+    async deleteMediaItem(id) {
+        id = isNaN(id) ? id : parseInt(id, 10);
+        const { url, isEnabled } = this.getSupabaseConfig();
+
+        if (isEnabled) {
+            const res = await fetch(`${url}/rest/v1/media?id=eq.${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+                headers: this._supabaseHeaders()
+            });
+            if (!res.ok) {
+                throw new Error(`Could not delete media (${res.status})`);
+            }
+        }
+        await this.deleteLocalMedia(id);
+    }
+
+    getLocalMediaList() {
+        return new Promise((resolve) => {
+            if (!this.db || !this.db.objectStoreNames.contains('media')) return resolve([]);
+            const tx = this.db.transaction('media', 'readonly');
+            const store = tx.objectStore('media');
+            const req = store.getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve([]);
+        });
+    }
+
+    getLocalMediaItem(id) {
+        return new Promise((resolve) => {
+            if (!this.db || !this.db.objectStoreNames.contains('media')) return resolve(null);
+            const tx = this.db.transaction('media', 'readonly');
+            const store = tx.objectStore('media');
+            const req = store.get(id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+        });
+    }
+
+    putLocalMedia(item) {
+        return new Promise((resolve) => {
+            if (!this.db || !this.db.objectStoreNames.contains('media')) return resolve(item);
+            const tx = this.db.transaction('media', 'readwrite');
+            const store = tx.objectStore('media');
+            store.put(item);
+            tx.oncomplete = () => resolve(item);
+        });
+    }
+
+    deleteLocalMedia(id) {
+        return new Promise((resolve) => {
+            if (!this.db || !this.db.objectStoreNames.contains('media')) return resolve(true);
+            const tx = this.db.transaction('media', 'readwrite');
+            const store = tx.objectStore('media');
             store.delete(id);
             tx.oncomplete = () => resolve(true);
         });

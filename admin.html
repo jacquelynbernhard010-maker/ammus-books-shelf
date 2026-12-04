@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Ammu's Bookshelf</title>
+    <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icons/icon-192.png">
+</head>
+<body class="p-4 sm:p-6 md:p-8">
+
+    <div class="max-w-4xl mx-auto space-y-6">
+
+        <!-- Header -->
+        <header class="bg-[#fffdf9] wobbly-border p-5 sm:p-6 shadow-[4px_4px_0px_#2c221e] flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-[#2c221e]">Ammu's Library — Admin Panel</h1>
+                <p class="text-sm sm:text-base text-[#5c4a3e]">Upload books, movies, and TV series remotely for Ammu's tablet</p>
+            </div>
+            <a href="index.html" class="hand-btn hand-btn-honey px-4 py-2 text-sm font-bold">
+                View Ammu's Shelf →
+            </a>
+        </header>
+
+        <!-- 1. Supabase Cloud Connection -->
+        <section class="bg-[#fffdf9] wobbly-border p-5 sm:p-6 shadow-[4px_4px_0px_#2c221e]">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="text-xl font-bold text-[#2c221e]">1. Supabase Cloud Connection</h2>
+                <span id="supabaseStatusBadge" class="text-xs font-bold px-3 py-1 rounded-full border border-[#2c221e] bg-[#faedcd]">Not Connected</span>
+            </div>
+            <p class="text-sm text-[#6b584d] mb-4">Connect your Supabase project so anything you upload here appears on Ammu's tablet.</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                <div>
+                    <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Supabase Project URL</label>
+                    <input type="url" id="supabaseUrlInput" placeholder="https://your-project.supabase.co"
+                        class="w-full px-3 py-2 text-sm bg-white border-2 border-[#2c221e] rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Supabase Anon Public Key</label>
+                    <input type="password" id="supabaseKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        class="w-full px-3 py-2 text-sm bg-white border-2 border-[#2c221e] rounded-lg">
+                </div>
+            </div>
+            <div id="supabaseTestMsg" class="hidden text-xs font-bold p-2.5 rounded-lg mb-3"></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" id="btnSaveSupabase" class="hand-btn hand-btn-sm bg-[#81b29a] text-white font-bold px-4 py-2">
+                    Test &amp; Save Connection
+                </button>
+                <button type="button" id="btnClearSupabase" class="hand-btn hand-btn-sm bg-[#fffdf7] text-xs font-bold px-3 py-2">
+                    Disconnect
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. Upload a Book -->
+        <section class="bg-[#fffdf9] wobbly-border p-5 sm:p-6 shadow-[4px_4px_0px_#2c221e]">
+            <h2 class="text-xl font-bold text-[#2c221e] mb-1">2. Upload a Book</h2>
+            <p class="text-sm text-[#6b584d] mb-4">Upload an .epub, .pdf, or .mobi file. Title, author, and cover are detected automatically.</p>
+
+            <form id="uploadBookForm" class="space-y-4">
+                <input type="file" id="bookFileInput" accept=".epub,.pdf,.mobi,.azw,.azw3,application/pdf,application/epub+zip,application/x-mobipocket-ebook" required hidden>
+
+                <div id="dropZone" class="border-2 border-dashed border-[#2c221e] rounded-xl p-6 text-center bg-[#fdfaf3] cursor-pointer hover:bg-[#f8f2e2] transition-colors">
+                    <img src="assets/images/icons/book_stack.png" alt="" class="w-10 h-8 pixel-art-img mx-auto mb-2 select-none">
+                    <p class="font-bold text-base text-[#2c221e]">Click here to choose a book file</p>
+                    <p class="text-xs text-[#8c786c]">or drag and drop .epub / .pdf / .mobi</p>
+                </div>
+
+                <div id="fileBanner" class="p-3 bg-[#faedcd] border-2 border-[#2c221e] rounded-lg flex items-center justify-between hidden">
+                    <span id="fileNameLabel" class="font-bold text-sm truncate max-w-[300px]">book.epub</span>
+                    <button type="button" id="btnRemoveFile" class="font-bold text-sm text-red-700 px-2 py-0.5 hover:underline">Remove</button>
+                </div>
+
+                <div id="uploadCoverPreviewSection" class="p-3 bg-[#fdfaf3] border-2 border-[#2c221e] rounded-xl hidden">
+                    <div class="flex items-center gap-3">
+                        <div id="uploadCoverThumb" class="w-14 h-20 rounded-md border-2 border-[#2c221e] bg-cover bg-center bg-[#ede2cf] flex items-center justify-center text-xs font-bold text-[#7d695c] flex-shrink-0 overflow-hidden">
+                            <span id="uploadCoverPlaceholder">Cover</span>
+                        </div>
+                        <div class="flex-1 space-y-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#2c221e]">
+                                <input type="checkbox" id="useDetectedCoverCheckbox" class="w-4 h-4 accent-[#e07a5f]" checked>
+                                <span>Use detected cover</span>
+                            </label>
+                            <label for="customCoverInput" class="inline-block hand-btn hand-btn-sm bg-[#faedcd] text-xs font-bold py-1 px-2.5 cursor-pointer">
+                                Upload Custom Cover
+                            </label>
+                            <input type="file" id="customCoverInput" accept="image/*" class="hidden">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Book Title</label>
+                        <input type="text" id="bookTitleInput" placeholder="e.g. Pride and Prejudice" required
+                            class="w-full px-3 py-2 text-sm bg-white border-2 border-[#2c221e] rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Author</label>
+                        <input type="text" id="bookAuthorInput" placeholder="e.g. Jane Austen"
+                            class="w-full px-3 py-2 text-sm bg-white border-2 border-[#2c221e] rounded-lg">
+                    </div>
+                </div>
+
+                <button type="submit" id="btnSubmitBook" class="hand-btn hand-btn-terracotta w-full py-3 text-base font-bold text-white">
+                    Upload Book to Ammu's Shelf
+                </button>
+            </form>
+        </section>
+
+        <!-- 3. Add Movie or TV Series -->
+        <section class="bg-[#fffdf9] wobbly-border p-5 sm:p-6 shadow-[4px_4px_0px_#2c221e]">
+            <h2 class="text-xl font-bold text-[#2c221e] mb-1">3. Add a Movie or TV Series</h2>
+            <p class="text-sm text-[#6b584d] mb-4">
+                Paste a video link (YouTube, Google Drive share link, Vimeo, or direct .mp4 URL) — great for full-length movies &amp; shows without hitting Supabase's 50 MB file limit — or upload a short .mp4 file.
+            </p>
+
+            <form id="uploadMediaForm" class="space-y-4">
+                <div class="flex gap-3">
+                    <label class="flex-1 flex items-center justify-center gap-2 p-3 border-2 border-[#2c221e] rounded-xl cursor-pointer bg-[#fdfaf3] has-[:checked]:bg-[#faedcd] font-bold">
+                        <input type="radio" name="mediaType" value="movie" checked class="accent-[#e07a5f]">
+                        <span>Movie</span>
+                    </label>
+                    <label class="flex-1 flex items-center justify-center gap-2 p-3 border-2 border-[#2c221e] rounded-xl cursor-pointer bg-[#fdfaf3] has-[:checked]:bg-[#faedcd] font-bold">
+                        <input type="radio" name="mediaType" value="series" class="accent-[#e07a5f]">
+                        <span>TV Series (Episodes)</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Title</label>
+                        <input type="text" id="mediaTitleInput" placeholder="e.g. Pather Panchali" required
+                            class="w-full px-3 py-2 text-sm bg-white border-2 border-[#2c221e] rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Poster Image (Optional)</label>
+                        <div class="flex gap-2">
+                            <input type="url" id="mediaPosterUrlInput" placeholder="Paste image URL or upload →"
+                                class="flex-1 px-3 py-2 text-sm bg-white border-2 border-[#2c221e] rounded-lg">
+                            <label for="mediaPosterFileInput" class="hand-btn hand-btn-sm bg-[#faedcd] text-xs font-bold px-3 cursor-pointer flex items-center">
+                                Upload
+                            </label>
+                            <input type="file" id="mediaPosterFileInput" accept="image/*" class="hidden">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Movie Single Video Input -->
+                <div id="movieVideoSection" class="p-4 bg-[#fdfaf3] border-2 border-[#2c221e] rounded-xl space-y-2">
+                    <label class="block text-xs font-bold text-[#5c4a3e]">Movie Video Link (YouTube, Google Drive, or .mp4 URL)</label>
+                    <input type="url" id="movieVideoUrlInput" placeholder="https://drive.google.com/file/d/... or https://youtube.com/watch?v=..."
+                        class="w-full px-3 py-2 text-sm bg-white border-2 border-[#2c221e] rounded-lg">
+                    <div class="flex items-center gap-2 text-xs text-[#6b584d] pt-1">
+                        <span>Or upload a video file (&lt; 50 MB):</span>
+                        <input type="file" id="movieVideoFileInput" accept="video/mp4,video/webm" class="text-xs">
+                    </div>
+                </div>
+
+                <!-- TV Series Episodes Input -->
+                <div id="seriesEpisodesSection" class="hidden p-4 bg-[#fdfaf3] border-2 border-[#2c221e] rounded-xl space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-bold text-[#2c221e]">Episodes</label>
+                        <button type="button" id="btnAddEpisodeRow" class="hand-btn hand-btn-sm bg-[#81b29a] text-white text-xs font-bold px-3 py-1">
+                            + Add Episode
+                        </button>
+                    </div>
+                    <div id="episodesContainer" class="space-y-2.5">
+                        <!-- Episode rows inserted by JS -->
+                    </div>
+                </div>
+
+                <button type="submit" id="btnSubmitMedia" class="hand-btn hand-btn-terracotta w-full py-3 text-base font-bold text-white">
+                    Add to Ammu's Shelf
+                </button>
+            </form>
+        </section>
+
+        <!-- 4. Manage Existing Library -->
+        <section class="bg-[#fffdf9] wobbly-border p-5 sm:p-6 shadow-[4px_4px_0px_#2c221e]">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xl font-bold text-[#2c221e]">4. Current Books, Movies &amp; Series</h2>
+                <button type="button" id="btnAdminRefresh" class="hand-btn hand-btn-sm bg-[#faedcd] text-xs font-bold px-3 py-1.5">
+                    Refresh List
+                </button>
+            </div>
+            <div id="manageLibraryList" class="space-y-2 max-h-80 overflow-y-auto cozy-scroll pr-1">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/epub_extractor.js"></script>
+    <script src="assets/js/mobi_parser.js"></script>
+    <script src="assets/js/db.js"></script>
+    <script src="assets/js/admin.js"></script>
+</body>
+</html>

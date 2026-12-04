@@ -18,6 +18,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         searchQuery: '',
         books: [],
         allBooks: [],
+        media: [],
+        allMedia: [],
         selectedBook: null,
         selectedFile: null,
         detectedCoverUrl: '',
@@ -32,6 +34,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnEmptyShowAll = document.getElementById('btnEmptyShowAll');
     const searchInput = document.getElementById('searchInput');
     const totalBooksCount = document.getElementById('totalBooksCount');
+    const totalMediaCount = document.getElementById('totalMediaCount');
     const shelfNavList = document.getElementById('shelfNavList');
     const storageModeLabel = document.getElementById('storageModeLabel');
     const syncStatusBanner = document.getElementById('syncStatusBanner');
@@ -161,11 +164,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // Manage Modal Controls
-    btnOpenManage.addEventListener('click', () => {
-        updateSupabaseUIStatus();
-        renderManageBooksList();
-        manageModal.classList.add('active');
-    });
+    if (btnOpenManage) {
+        btnOpenManage.addEventListener('click', () => {
+            updateSupabaseUIStatus();
+            renderManageBooksList();
+            manageModal.classList.add('active');
+        });
+    }
 
     const closeManageModal = () => manageModal.classList.remove('active');
     btnCloseManageModal.addEventListener('click', closeManageModal);
@@ -279,29 +284,47 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     async function fetchAndRenderBooks() {
-        state.allBooks = await window.storageEngine.getBooks('all', '');
-        totalBooksCount.textContent = state.allBooks.length;
+        const [allBooks, allMedia] = await Promise.all([
+            window.storageEngine.getBooks('all', ''),
+            window.storageEngine.getMediaList('', false)
+        ]);
+        state.allBooks = allBooks;
+        state.allMedia = allMedia;
+        if (totalBooksCount) totalBooksCount.textContent = state.allBooks.length;
+        if (totalMediaCount) totalMediaCount.textContent = state.allMedia.length;
 
-        state.books = await window.storageEngine.getBooks(state.activeShelf, state.searchQuery);
+        if (state.activeShelf === 'media') {
+            state.books = [];
+            state.media = await window.storageEngine.getMediaList(state.searchQuery, false);
+        } else {
+            state.media = [];
+            state.books = await window.storageEngine.getBooks(state.activeShelf, state.searchQuery);
+        }
 
         if (window.storageEngine.lastSyncError) {
-            syncStatusBanner.textContent = 'Offline mode — showing books saved on this device.';
+            syncStatusBanner.textContent = 'Offline mode — showing items saved on this device.';
             syncStatusBanner.classList.remove('hidden');
         } else {
             syncStatusBanner.classList.add('hidden');
         }
 
-        if (state.books.length === 0) {
+        const activeItemsCount = state.activeShelf === 'media' ? state.media.length : state.books.length;
+
+        if (activeItemsCount === 0) {
             shelvesContainer.innerHTML = '';
             emptyState.classList.remove('hidden');
 
             if (state.searchQuery) {
-                emptyStateTitle.textContent = 'No matching books found';
-                emptyStateSubtitle.textContent = `We couldn't find any book matching "${state.searchQuery}".`;
+                emptyStateTitle.textContent = 'No matching items found';
+                emptyStateSubtitle.textContent = `We couldn't find anything matching "${state.searchQuery}".`;
+                btnEmptyShowAll.classList.remove('hidden');
+            } else if (state.activeShelf === 'media') {
+                emptyStateTitle.textContent = 'No movies or shows yet';
+                emptyStateSubtitle.textContent = 'Movies and TV series added for you will appear right here.';
                 btnEmptyShowAll.classList.remove('hidden');
             } else if (state.activeShelf === '1') {
                 emptyStateTitle.textContent = 'No books in progress';
-                emptyStateSubtitle.textContent = 'Open any book from "All Books" to start reading.';
+                emptyStateSubtitle.textContent = 'Open any book from "Books" to start reading.';
                 btnEmptyShowAll.classList.remove('hidden');
             } else if (state.activeShelf === '2') {
                 emptyStateTitle.textContent = 'No favorite books yet';
@@ -328,6 +351,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderShelves() {
         shelvesContainer.innerHTML = '';
         const perRow = getColumnsPerShelf();
+        const isMediaTab = state.activeShelf === 'media';
+        const items = isMediaTab ? state.media : state.books;
 
         const bookcase = document.createElement('div');
         bookcase.className = 'simple-bookcase';
@@ -336,14 +361,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         crown.className = 'simple-bookcase-crown';
         bookcase.appendChild(crown);
 
-        for (let i = 0; i < state.books.length; i += perRow) {
-            const rowBooks = state.books.slice(i, i + perRow);
+        for (let i = 0; i < items.length; i += perRow) {
+            const rowItems = items.slice(i, i + perRow);
 
             const bay = document.createElement('div');
             bay.className = 'simple-shelf-bay';
 
-            rowBooks.forEach((book, idx) => {
-                bay.appendChild(createBookCard(book, i + idx));
+            rowItems.forEach((item, idx) => {
+                if (isMediaTab) {
+                    bay.appendChild(createMediaCard(item, i + idx));
+                } else {
+                    bay.appendChild(createBookCard(item, i + idx));
+                }
             });
 
             const plank = document.createElement('div');
@@ -354,6 +383,54 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         shelvesContainer.appendChild(bookcase);
+    }
+
+    function createMediaCard(item, index) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'simple-book-card';
+
+        const isSeries = item.media_type === 'series';
+        const epCount = Array.isArray(item.episodes) ? item.episodes.length : 0;
+        const badgeText = isSeries ? `Series (${epCount} ${epCount === 1 ? 'Episode' : 'Episodes'})` : 'Movie';
+
+        const coverDiv = document.createElement('div');
+        coverDiv.className = 'simple-book-cover';
+
+        if (item.poster_url) {
+            coverDiv.style.backgroundImage = `url("${item.poster_url}")`;
+        } else {
+            coverDiv.style.background = FALLBACK_COVERS[index % FALLBACK_COVERS.length];
+            const fallbackBox = document.createElement('div');
+            fallbackBox.className = 'bg-[#fffdf7]/95 border-2 border-[#2c221e] rounded-lg p-3 text-center w-full shadow-sm';
+            fallbackBox.innerHTML = `
+                <div class="font-lora font-bold text-sm sm:text-base text-[#2c221e] leading-snug line-clamp-3">${escapeHtml(item.title)}</div>
+                <div class="w-8 h-[1px] bg-[#2c221e]/30 mx-auto my-1.5"></div>
+                <div class="text-xs font-bold text-[#b55a30]">${badgeText}</div>
+            `;
+            coverDiv.appendChild(fallbackBox);
+        }
+
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'flex-1 flex flex-col justify-between w-full';
+        infoDiv.innerHTML = `
+            <div>
+                <div class="simple-book-title">${escapeHtml(item.title)}</div>
+                <div class="simple-book-author">${badgeText}</div>
+            </div>
+            <div class="mt-2.5">
+                <span class="inline-block text-xs font-bold px-2.5 py-1 rounded-full border border-[#2c221e]/40 bg-[#faedcd] text-[#2c221e]">
+                    Tap to Watch
+                </span>
+            </div>
+        `;
+
+        card.appendChild(coverDiv);
+        card.appendChild(infoDiv);
+        card.addEventListener('click', () => {
+            window.location.href = `watch.html?id=${encodeURIComponent(item.id)}`;
+        });
+        return card;
     }
 
     function createBookCard(book, index) {

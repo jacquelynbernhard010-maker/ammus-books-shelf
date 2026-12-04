@@ -54,7 +54,10 @@
 
                 <div class="flex flex-wrap items-center gap-2.5" id="shelfNavList">
                     <button type="button" class="simple-filter-pill active" data-shelf-id="all">
-                        All Books (<span id="totalBooksCount">0</span>)
+                        Books (<span id="totalBooksCount">0</span>)
+                    </button>
+                    <button type="button" class="simple-filter-pill" data-shelf-id="media">
+                        Movies &amp; Shows (<span id="totalMediaCount">0</span>)
                     </button>
                     <button type="button" class="simple-filter-pill" data-shelf-id="1">
                         Currently Reading
@@ -90,9 +93,9 @@
             <div class="flex flex-wrap items-center justify-center gap-3 text-xs text-[#8c786c]">
                 <span id="storageModeLabel">Local Mode</span>
                 <span>•</span>
-                <button type="button" id="btnOpenManage" class="underline hover:text-[#2c221e] font-semibold cursor-pointer py-1 px-2">
-                    Manage Library &amp; Upload Books
-                </button>
+                <a href="admin.html" class="underline hover:text-[#2c221e] font-semibold cursor-pointer py-1 px-2">
+                    Admin Panel
+                </a>
             </div>
         </footer>
     </div>

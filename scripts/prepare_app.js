@@ -11,7 +11,7 @@ if (fs.existsSync(wwwDir)) {
 fs.mkdirSync(wwwDir, { recursive: true });
 
 // Files to copy
-const files = ['index.html', 'reader.html', 'manifest.json', 'sw.js'];
+const files = ['index.html', 'reader.html', 'watch.html', 'admin.html', 'manifest.json', 'sw.js'];
 files.forEach(file => {
     const src = path.join(rootDir, file);
     const dest = path.join(wwwDir, file);

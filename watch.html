@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watch - Ammu's Bookshelf</title>
+    <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icons/icon-192.png">
+</head>
+<body class="p-3 sm:p-5 md:p-8">
+
+    <div class="max-w-4xl mx-auto space-y-5">
+        <!-- Top Bar -->
+        <header class="bg-[#fffdf9] wobbly-border p-4 sm:p-5 shadow-[4px_4px_0px_#2c221e] flex flex-wrap items-center justify-between gap-3">
+            <a href="index.html" class="hand-btn hand-btn-honey px-5 py-2.5 text-lg font-bold flex items-center gap-2">
+                <img src="assets/images/ui/arrow_wood_left.png" alt="" class="w-4 h-2.5 pixel-art-img">
+                <span>Back to Shelf</span>
+            </a>
+            <div class="text-center sm:text-right flex-1 min-w-0">
+                <h1 id="watchTitle" class="text-xl sm:text-2xl font-bold text-[#2c221e] truncate">Loading...</h1>
+                <p id="watchSubtitle" class="text-sm sm:text-base text-[#6b584d] truncate"></p>
+            </div>
+        </header>
+
+        <!-- Video Player Container -->
+        <main class="bg-[#2c221e] wobbly-border overflow-hidden shadow-[6px_6px_0px_#2c221e] aspect-video flex items-center justify-center">
+            <div id="playerStage" class="w-full h-full flex items-center justify-center text-[#faedcd] text-lg font-bold">
+                Loading video...
+            </div>
+        </main>
+
+        <!-- Episodes List (Shown for TV Series) -->
+        <section id="episodesSection" class="hidden bg-[#fffdf9] wobbly-border p-5 sm:p-6 shadow-[4px_4px_0px_#2c221e]">
+            <h2 class="text-xl font-bold text-[#2c221e] mb-3">Choose an Episode</h2>
+            <div id="episodesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+    </div>
+
+    <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/db.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const params = new URLSearchParams(window.location.search);
+            const mediaId = params.get('id');
+            const watchTitle = document.getElementById('watchTitle');
+            const watchSubtitle = document.getElementById('watchSubtitle');
+            const playerStage = document.getElementById('playerStage');
+            const episodesSection = document.getElementById('episodesSection');
+            const episodesGrid = document.getElementById('episodesGrid');
+
+            await window.storageEngine.initIndexedDB();
+            const item = await window.storageEngine.getMediaItem(mediaId);
+
+            if (!item) {
+                watchTitle.textContent = 'Not Found';
+                playerStage.innerHTML = '<div class="p-6 text-center">Could not find this movie or show.</div>';
+                return;
+            }
+
+            watchTitle.textContent = item.title;
+            document.title = `${item.title} - Ammu's Bookshelf`;
+
+            function toEmbedUrl(rawUrl) {
+                const url = (rawUrl || '').trim();
+                // YouTube
+                const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+                if (ytMatch) {
+                    return { type: 'iframe', src: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0` };
+                }
+                // Google Drive
+                const gdMatch = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]+)/);
+                if (gdMatch) {
+                    return { type: 'iframe', src: `https://drive.google.com/file/d/${gdMatch[1]}/preview` };
+                }
+                // Vimeo
+                const vmMatch = url.match(/vimeo\.com\/(\d+)/);
+                if (vmMatch) {
+                    return { type: 'iframe', src: `https://player.vimeo.com/video/${vmMatch[1]}` };
+                }
+                return { type: 'video', src: url };
+            }
+
+            function playVideoUrl(url, subtitle = '') {
+                watchSubtitle.textContent = subtitle;
+                const parsed = toEmbedUrl(url);
+                if (parsed.type === 'iframe') {
+                    playerStage.innerHTML = `<iframe src="${parsed.src}" class="w-full h-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+                } else {
+                    playerStage.innerHTML = `<video src="${parsed.src}" controls playsinline class="w-full h-full bg-black"></video>`;
+                }
+            }
+
+            if (item.media_type === 'series' && Array.isArray(item.episodes) && item.episodes.length > 0) {
+                episodesSection.classList.remove('hidden');
+                let activeIdx = 0;
+
+                function renderEpisodes() {
+                    episodesGrid.innerHTML = '';
+                    item.episodes.forEach((ep, idx) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = `hand-btn py-3 px-4 text-base font-bold justify-start ${idx === activeIdx ? 'hand-btn-terracotta text-white' : 'bg-[#fffdf7]'}`;
+                        btn.textContent = ep.title || `Episode ${idx + 1}`;
+                        btn.addEventListener('click', () => {
+                            activeIdx = idx;
+                            renderEpisodes();
+                            playVideoUrl(ep.video_url, ep.title || `Episode ${idx + 1}`);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                        });
+                        episodesGrid.appendChild(btn);
+                    });
+                }
+
+                renderEpisodes();
+                playVideoUrl(item.episodes[0].video_url, item.episodes[0].title || 'Episode 1');
+            } else {
+                playVideoUrl(item.video_url, 'Movie');
+            }
+        });
+    </script>
+</body>
+</html>
