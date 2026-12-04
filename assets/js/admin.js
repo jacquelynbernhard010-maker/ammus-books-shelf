@@ -248,6 +248,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    movieVideoFileInput.addEventListener('change', (e) => {
+        const vid = e.target.files && e.target.files[0];
+        if (!vid) return;
+        const ext = vid.name.split('.').pop().toLowerCase();
+        if (!['mp4', 'webm', 'm4v'].includes(ext)) {
+            alert(`".${ext}" files do not play reliably in tablet browsers. Please use .mp4, .webm, or .m4v, or upload to Google Drive and paste the link above.`);
+            movieVideoFileInput.value = '';
+            return;
+        }
+        if (vid.size > 50 * 1024 * 1024) {
+            alert('This video is larger than 50 MB (Supabase free storage limit). For full-length movies, upload the video to Google Drive (set to "Anyone with the link") or YouTube and paste the link in Option A above.');
+            movieVideoFileInput.value = '';
+        }
+    });
+
     btnAddEpisodeRow.addEventListener('click', addEpisodeRow);
 
     function addEpisodeRow() {
