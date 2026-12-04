@@ -149,7 +149,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (book.file_blob) {
         epubSource = await book.file_blob.arrayBuffer();
     } else if (book.file_url) {
-        epubSource = book.file_url;
+        try {
+            const resp = await fetch(book.file_url);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const downloadedBlob = await resp.blob();
+            await window.storageEngine.cacheBookBlob(book.id, downloadedBlob);
+            epubSource = await downloadedBlob.arrayBuffer();
+        } catch (fetchErr) {
+            console.warn('Could not fetch/cache remote book blob, falling back to URL:', fetchErr);
+            epubSource = book.file_url;
+        }
     }
 
     // Magic bytes fallback check

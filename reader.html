@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reading - The Cozy Nook</title>
+    <title>Reading - Ammu's Bookshelf</title>
     <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Lumina">
+    <meta name="apple-mobile-web-app-title" content="Ammu's Books">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icons/icon-192.png">
     <link rel="apple-touch-icon" href="assets/images/icons/apple-touch-icon.png">
 </head>
@@ -26,9 +26,9 @@
     <!-- Reader Top Navigation -->
     <header class="reader-header" id="readerHeader">
         <div class="nav-left">
-            <a href="index.html" class="hand-nav-btn flex items-center gap-1.5" title="Return to Wooden Shelves">
+            <a href="index.html" class="hand-nav-btn flex items-center gap-1.5" title="Return to Ammu's Bookshelf">
                 <img src="assets/images/ui/arrow_wood_left.png" alt="" class="w-3.5 h-2 pixel-art-img">
-                <span>Shelf</span>
+                <span>Back to Books</span>
             </a>
             <button class="hand-nav-btn hidden lg:inline-flex items-center gap-1.5" id="btnToggleDrawer" title="Reading Menu & Contents">
                 <img src="assets/images/ui/cat_paw.png" alt="" class="w-4 h-4 pixel-art-img">
@@ -261,7 +261,8 @@
     <script src="https://cdn.jsdelivr.net/npm/epubjs/dist/epub.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="assets/js/mobi_parser.js?v=2.4"></script>
-    <script src="assets/js/db.js?v=2.4"></script>
+    <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/db.js?v=2.5"></script>
     <script src="assets/js/sound.js?v=2.5"></script>
     <script src="assets/js/reader.js?v=2.5"></script>
     <!-- Service Worker Registration -->

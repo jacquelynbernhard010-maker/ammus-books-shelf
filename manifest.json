@@ -1,6 +1,6 @@
 {
-  "name": "Lumina Bookshelf",
-  "short_name": "Lumina",
+  "name": "Ammu's Bookshelf",
+  "short_name": "Ammu's Books",
   "description": "A cozy, hand-drawn digital library and offline ebook reader.",
   "start_url": "./index.html",
   "display": "standalone",

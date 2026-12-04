@@ -1,6 +1,7 @@
 /**
- * The Cozy Nook - Storage Engine (Safe Local-First IndexedDB)
- * Supports Bookmarks, EPUB covers, reading modes, and shelf customization
+ * Ammu's Bookshelf - Storage Engine (Supabase Cloud Sync + Safe Local-First IndexedDB Cache)
+ * Supports remote book uploads via Supabase, offline caching in IndexedDB,
+ * reading progress sync, favorites, and bookmarks.
  */
 
 class StorageEngine {
@@ -8,14 +9,78 @@ class StorageEngine {
         this.dbName = 'CozyNookDB';
         this.dbVersion = 2;
         this.db = null;
+        this.lastSyncError = null;
     }
 
     getSupabaseConfig() {
-        return { url: '', key: '', isEnabled: false };
+        let url = '';
+        let key = '';
+        try {
+            url = (localStorage.getItem('ammus_supabase_url') || '').trim();
+            key = (localStorage.getItem('ammus_supabase_key') || '').trim();
+        } catch (e) {}
+
+        if (!url && window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url) {
+            url = String(window.SUPABASE_CONFIG.url).trim();
+        }
+        if (!key && window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.anonKey) {
+            key = String(window.SUPABASE_CONFIG.anonKey).trim();
+        }
+
+        url = url.replace(/\/+$/, '');
+        return {
+            url,
+            key,
+            isEnabled: Boolean(url && key)
+        };
     }
 
-    setSupabaseConfig() {
-        // Cloud sync removed per configuration
+    setSupabaseConfig(url, key) {
+        try {
+            const cleanUrl = (url || '').trim().replace(/\/+$/, '');
+            const cleanKey = (key || '').trim();
+            if (cleanUrl && cleanKey) {
+                localStorage.setItem('ammus_supabase_url', cleanUrl);
+                localStorage.setItem('ammus_supabase_key', cleanKey);
+            } else {
+                localStorage.removeItem('ammus_supabase_url');
+                localStorage.removeItem('ammus_supabase_key');
+            }
+        } catch (e) {
+            console.warn('Could not save Supabase config to localStorage:', e);
+        }
+    }
+
+    _supabaseHeaders(extra = {}) {
+        const { key } = this.getSupabaseConfig();
+        return Object.assign({
+            'apikey': key,
+            'Authorization': `Bearer ${key}`
+        }, extra);
+    }
+
+    async testSupabaseConnection(testUrl, testKey) {
+        const cleanUrl = (testUrl || '').trim().replace(/\/+$/, '');
+        const cleanKey = (testKey || '').trim();
+        if (!cleanUrl || !cleanKey) {
+            return { ok: false, error: 'Please enter both Supabase URL and Anon Key.' };
+        }
+        try {
+            const res = await fetch(`${cleanUrl}/rest/v1/books?select=id&limit=1`, {
+                method: 'GET',
+                headers: {
+                    'apikey': cleanKey,
+                    'Authorization': `Bearer ${cleanKey}`
+                }
+            });
+            if (!res.ok) {
+                const txt = await res.text();
+                return { ok: false, error: `HTTP ${res.status}: ${txt || res.statusText}` };
+            }
+            return { ok: true };
+        } catch (err) {
+            return { ok: false, error: err.message || 'Network error' };
+        }
     }
 
     async initIndexedDB() {
@@ -106,50 +171,38 @@ class StorageEngine {
             for (const s of defaultShelves) {
                 await this.saveLocalShelf(s);
             }
-        } else {
-            // Clean up removed default shelves from existing local databases
-            for (const s of shelves) {
-                if (s.name === 'Bedtime Stories' || s.name === 'Poetry & Lore' || s.slug === 'bedtime-stories' || s.slug === 'poetry-lore') {
-                    await this.deleteLocalShelf(s.id);
-                }
-            }
         }
 
-        const books = await this.getLocalBooks();
-        for (const b of books) {
-            if (b.shelf_id === 3 || b.shelf_id === 4) {
-                await this.updateLocalBook(b.id, { shelf_id: 1 });
-            } else if (b.shelf_id === 2 && !b.is_favorite) {
-                await this.updateLocalBook(b.id, { shelf_id: 1, is_favorite: true });
-            }
-        }
-
-        if (books.length === 0) {
-            try {
-                const res = await fetch('assets/sample/the_time_machine.epub');
-                if (res.ok) {
-                    const blob = await res.blob();
-                    await this.saveLocalBook({
-                        title: 'The Time Machine',
-                        author: 'H. G. Wells',
-                        description: 'An English scientist invents a device that transports him into the distant year 802,701 AD.',
-                        file_blob: blob,
-                        file_name: 'the_time_machine.epub',
-                        file_size: blob.size,
-                        file_type: 'epub',
-                        cover_url: 'assets/sample/cover_time_machine.png',
-                        shelf_id: 1,
-                        reading_progress: 18,
-                        last_cfi: '',
-                        bookmarks: [
-                            { id: 1, cfi: 'epubcfi(/6/6[chapter1]!/4/2/1:0)', title: 'Chapter I: Introduction', date: 'Oct 31, 2026', snippet: 'The Time Traveller was expounding a recondite matter to us...' }
-                        ],
-                        spine_style: 'upright', // 'upright', 'leaning', or 'stacked'
-                        spine_color: '#e07a5f'
-                    });
+        // Only seed the sample book if running in local-only mode (no Supabase) and no books exist
+        const { isEnabled } = this.getSupabaseConfig();
+        if (!isEnabled) {
+            const books = await this.getLocalBooks();
+            if (books.length === 0) {
+                try {
+                    const res = await fetch('assets/sample/the_time_machine.epub');
+                    if (res.ok) {
+                        const blob = await res.blob();
+                        await this.saveLocalBook({
+                            title: 'The Time Machine',
+                            author: 'H. G. Wells',
+                            description: 'An English scientist invents a device that transports him into the distant year 802,701 AD.',
+                            file_blob: blob,
+                            file_name: 'the_time_machine.epub',
+                            file_size: blob.size,
+                            file_type: 'epub',
+                            cover_url: 'assets/sample/cover_time_machine.png',
+                            shelf_id: 1,
+                            is_favorite: false,
+                            reading_progress: 0,
+                            last_cfi: '',
+                            bookmarks: [],
+                            sort_order: Date.now(),
+                            created_at: new Date().toISOString()
+                        });
+                    }
+                } catch (err) {
+                    console.warn('Could not seed sample book:', err);
                 }
-            } catch (err) {
-                console.warn('Could not seed sample book:', err);
             }
         }
     }
@@ -157,20 +210,10 @@ class StorageEngine {
     // --- SHELVES API ---
 
     async getShelves() {
-        let shelves = [];
-        try {
-            shelves = await this.getLocalShelves();
-        } catch (e) {
-            shelves = [];
-        }
-        shelves = shelves.filter(s => s.name !== 'Bedtime Stories' && s.name !== 'Poetry & Lore' && s.slug !== 'bedtime-stories' && s.slug !== 'poetry-lore');
-        if (shelves.length === 0) {
-            shelves = [
-                { id: 1, name: 'Currently Reading', slug: 'currently-reading', color: '#e07a5f' },
-                { id: 2, name: 'Favorites', slug: 'favorites', color: '#81b29a' }
-            ];
-        }
-        return shelves;
+        return [
+            { id: 1, name: 'Currently Reading', slug: 'currently-reading', color: '#e07a5f' },
+            { id: 2, name: 'Favorites', slug: 'favorites', color: '#81b29a' }
+        ];
     }
 
     async resetAllLocalData() {
@@ -199,33 +242,77 @@ class StorageEngine {
         } catch (e) {}
     }
 
-    async createShelf(name, color = '#81b29a') {
-        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(Math.random() * 1000);
-        const shelfData = { name, slug, color };
-        const localShelf = { id: Date.now(), ...shelfData };
-        await this.saveLocalShelf(localShelf);
-        return localShelf;
-    }
-
-    // --- BOOKS API ---
+    // --- BOOKS API (Supabase + Local Cache) ---
 
     async getBooks(shelfId = 'all', searchQuery = '') {
-        let books = await this.getLocalBooks();
-        books.sort((a, b) => (a.sort_order ?? a.id) - (b.sort_order ?? b.id));
+        const { url, isEnabled } = this.getSupabaseConfig();
+        let books = [];
+        this.lastSyncError = null;
+
+        if (isEnabled) {
+            try {
+                const res = await fetch(`${url}/rest/v1/books?select=*&order=created_at.desc`, {
+                    method: 'GET',
+                    headers: this._supabaseHeaders({ 'Cache-Control': 'no-cache' })
+                });
+                if (!res.ok) {
+                    throw new Error(`Supabase fetch failed (${res.status})`);
+                }
+                const remoteBooks = await res.json();
+                const localBooks = await this.getLocalBooks();
+                const localById = new Map(localBooks.map(b => [String(b.id), b]));
+
+                // Sync remote books into local IndexedDB while preserving cached file_blob
+                const remoteIds = new Set(remoteBooks.map(b => String(b.id)));
+                for (const lb of localBooks) {
+                    if (!remoteIds.has(String(lb.id))) {
+                        await this.deleteLocalBook(lb.id);
+                    }
+                }
+
+                for (const rb of remoteBooks) {
+                    const existing = localById.get(String(rb.id));
+                    const merged = Object.assign({}, rb, {
+                        is_favorite: Boolean(rb.is_favorite),
+                        bookmarks: Array.isArray(rb.bookmarks) ? rb.bookmarks : [],
+                        file_blob: existing && existing.file_blob ? existing.file_blob : undefined
+                    });
+                    await this.putLocalBook(merged);
+                }
+
+                books = remoteBooks.map(rb => {
+                    const existing = localById.get(String(rb.id));
+                    return Object.assign({}, rb, {
+                        is_favorite: Boolean(rb.is_favorite),
+                        bookmarks: Array.isArray(rb.bookmarks) ? rb.bookmarks : [],
+                        file_blob: existing && existing.file_blob ? existing.file_blob : undefined
+                    });
+                });
+            } catch (err) {
+                console.warn('Could not sync from Supabase, using offline cache:', err);
+                this.lastSyncError = err.message || 'Offline';
+                books = await this.getLocalBooks();
+            }
+        } else {
+            books = await this.getLocalBooks();
+        }
+
+        books.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
         if (shelfId !== 'all') {
             const sid = parseInt(shelfId, 10);
-            if (sid === 2) {
-                // Favorites filter: books marked as favorite
+            if (sid === 1) {
+                // Currently Reading: started but not finished
+                books = books.filter(b => (b.reading_progress || 0) > 0 && (b.reading_progress || 0) < 98);
+            } else if (sid === 2) {
+                // Favorites
                 books = books.filter(b => b.is_favorite === true || b.shelf_id === 2);
-            } else {
-                books = books.filter(b => b.shelf_id === sid || !b.shelf_id);
             }
         }
 
         if (searchQuery) {
             const q = searchQuery.toLowerCase();
-            books = books.filter(b => 
+            books = books.filter(b =>
                 (b.title && b.title.toLowerCase().includes(q)) ||
                 (b.author && b.author.toLowerCase().includes(q)) ||
                 (b.description && b.description.toLowerCase().includes(q))
@@ -235,25 +322,145 @@ class StorageEngine {
         return books;
     }
 
-    async reorderBooks(orderedIds) {
-        if (!Array.isArray(orderedIds)) return;
-        for (let i = 0; i < orderedIds.length; i++) {
-            const id = isNaN(orderedIds[i]) ? orderedIds[i] : parseInt(orderedIds[i], 10);
-            await this.updateLocalBook(id, { sort_order: i + 1 });
-        }
-    }
-
     async getBook(id) {
         id = isNaN(id) ? id : parseInt(id, 10);
-        return this.getLocalBook(id);
+        const localBook = await this.getLocalBook(id);
+        const { url, isEnabled } = this.getSupabaseConfig();
+
+        if (isEnabled) {
+            try {
+                const res = await fetch(`${url}/rest/v1/books?id=eq.${encodeURIComponent(id)}&select=*`, {
+                    method: 'GET',
+                    headers: this._supabaseHeaders()
+                });
+                if (res.ok) {
+                    const rows = await res.json();
+                    if (rows && rows.length > 0) {
+                        const remote = rows[0];
+                        const merged = Object.assign({}, remote, {
+                            is_favorite: Boolean(remote.is_favorite),
+                            bookmarks: Array.isArray(remote.bookmarks) ? remote.bookmarks : [],
+                            file_blob: localBook && localBook.file_blob ? localBook.file_blob : undefined
+                        });
+                        await this.putLocalBook(merged);
+                        return merged;
+                    }
+                }
+            } catch (err) {
+                console.warn('Could not fetch book from Supabase, using local cache:', err);
+            }
+        }
+
+        return localBook;
     }
 
-    async saveBook({ file, title, author, description, shelf_id, cover_url, spine_color, spine_style, is_favorite }) {
-        const fileExt = file.name.split('.').pop().toLowerCase();
+    async cacheBookBlob(id, blob) {
+        id = isNaN(id) ? id : parseInt(id, 10);
+        if (!blob) return;
+        await this.updateLocalBook(id, { file_blob: blob });
+    }
 
+    async _uploadToSupabaseStorage(blobOrFile, storagePath, contentType) {
+        const { url } = this.getSupabaseConfig();
+        const encodedPath = storagePath.split('/').map(encodeURIComponent).join('/');
+        const res = await fetch(`${url}/storage/v1/object/books/${encodedPath}`, {
+            method: 'POST',
+            headers: this._supabaseHeaders({
+                'Content-Type': contentType || 'application/octet-stream',
+                'x-upsert': 'true'
+            }),
+            body: blobOrFile
+        });
+        if (!res.ok) {
+            const errTxt = await res.text();
+            throw new Error(`Storage upload failed (${res.status}): ${errTxt}`);
+        }
+        return `${url}/storage/v1/object/public/books/${encodedPath}`;
+    }
+
+    _dataUrlToBlob(dataUrl) {
+        const parts = dataUrl.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+        const bstr = atob(parts[1]);
+        let n = bstr.length;
+        const u8arr = new Uint8Array(n);
+        while (n--) {
+            u8arr[n] = bstr.charCodeAt(n);
+        }
+        return new Blob([u8arr], { type: mime });
+    }
+
+    async saveBook({ file, title, author, description, cover_url, is_favorite }) {
+        const fileExt = file.name.split('.').pop().toLowerCase();
+        const cleanTitle = title || file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' ');
+        const cleanAuthor = author || 'Unknown Author';
+        const { url, isEnabled } = this.getSupabaseConfig();
+
+        if (isEnabled) {
+            const timestamp = Date.now();
+            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+            const bookStoragePath = `ebooks/${timestamp}_${safeName}`;
+            const contentType = file.type || (fileExt === 'pdf' ? 'application/pdf' : 'application/epub+zip');
+
+            const fileUrl = await this._uploadToSupabaseStorage(file, bookStoragePath, contentType);
+
+            let finalCoverUrl = cover_url || '';
+            if (finalCoverUrl && finalCoverUrl.startsWith('data:image/')) {
+                try {
+                    const coverBlob = this._dataUrlToBlob(finalCoverUrl);
+                    const coverExt = coverBlob.type.includes('png') ? 'png' : 'jpg';
+                    finalCoverUrl = await this._uploadToSupabaseStorage(
+                        coverBlob,
+                        `covers/${timestamp}_cover.${coverExt}`,
+                        coverBlob.type
+                    );
+                } catch (coverErr) {
+                    console.warn('Could not upload cover image, continuing without remote cover:', coverErr);
+                    finalCoverUrl = '';
+                }
+            }
+
+            const payload = {
+                title: cleanTitle,
+                author: cleanAuthor,
+                description: description || '',
+                file_url: fileUrl,
+                file_name: file.name,
+                file_size: file.size,
+                file_type: fileExt,
+                cover_url: finalCoverUrl,
+                is_favorite: Boolean(is_favorite),
+                reading_progress: 0,
+                last_cfi: '',
+                bookmarks: [],
+                sort_order: timestamp
+            };
+
+            const res = await fetch(`${url}/rest/v1/books`, {
+                method: 'POST',
+                headers: this._supabaseHeaders({
+                    'Content-Type': 'application/json',
+                    'Prefer': 'return=representation'
+                }),
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const errTxt = await res.text();
+                throw new Error(`Could not save book record (${res.status}): ${errTxt}`);
+            }
+
+            const inserted = await res.json();
+            const savedRecord = Object.assign({}, inserted[0], { file_blob: file });
+            await this.putLocalBook(savedRecord);
+            return savedRecord;
+        }
+
+        // Local-only fallback
         const localRecord = {
-            title: title || file.name.replace(/\.[^/.]+$/, "").replace(/_/g, " "),
-            author: author || 'Unknown Author',
+            title: cleanTitle,
+            author: cleanAuthor,
             description: description || '',
             file_blob: file,
             file_name: file.name,
@@ -265,8 +472,6 @@ class StorageEngine {
             reading_progress: 0,
             last_cfi: '',
             bookmarks: [],
-            spine_style: spine_style || 'spine',
-            spine_color: spine_color || '#81b29a',
             sort_order: Date.now(),
             created_at: new Date().toISOString()
         };
@@ -276,17 +481,46 @@ class StorageEngine {
         return localRecord;
     }
 
+    async _patchSupabaseBook(id, updates) {
+        const { url, isEnabled } = this.getSupabaseConfig();
+        if (!isEnabled) return;
+
+        // Only send columns that exist in Postgres
+        const allowedKeys = [
+            'title', 'author', 'description', 'cover_url',
+            'is_favorite', 'reading_progress', 'last_cfi', 'bookmarks', 'sort_order'
+        ];
+        const cleanUpdates = {};
+        for (const k of allowedKeys) {
+            if (Object.prototype.hasOwnProperty.call(updates, k)) {
+                cleanUpdates[k] = updates[k];
+            }
+        }
+        if (Object.keys(cleanUpdates).length === 0) return;
+
+        try {
+            await fetch(`${url}/rest/v1/books?id=eq.${encodeURIComponent(id)}`, {
+                method: 'PATCH',
+                headers: this._supabaseHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify(cleanUpdates)
+            });
+        } catch (err) {
+            console.warn('Supabase progress/update sync failed (saved locally):', err);
+        }
+    }
+
     async updateProgress(id, progress, lastCfi = '') {
         id = isNaN(id) ? id : parseInt(id, 10);
         await this.updateLocalBook(id, { reading_progress: progress, last_cfi: lastCfi });
+        await this._patchSupabaseBook(id, { reading_progress: progress, last_cfi: lastCfi });
     }
 
     async addBookmark(bookId, bookmark) {
         bookId = isNaN(bookId) ? bookId : parseInt(bookId, 10);
-        const book = await this.getLocalBook(bookId);
+        const book = await this.getBook(bookId);
         if (!book) return false;
 
-        const bookmarks = book.bookmarks || [];
+        const bookmarks = Array.isArray(book.bookmarks) ? [...book.bookmarks] : [];
         const newBookmark = {
             id: Date.now(),
             cfi: bookmark.cfi,
@@ -297,31 +531,55 @@ class StorageEngine {
 
         bookmarks.push(newBookmark);
         await this.updateLocalBook(bookId, { bookmarks });
+        await this._patchSupabaseBook(bookId, { bookmarks });
         return newBookmark;
     }
 
     async removeBookmark(bookId, bookmarkId) {
         bookId = isNaN(bookId) ? bookId : parseInt(bookId, 10);
-        const book = await this.getLocalBook(bookId);
+        const book = await this.getBook(bookId);
         if (!book) return false;
 
         const bookmarks = (book.bookmarks || []).filter(b => b.id !== bookmarkId);
         await this.updateLocalBook(bookId, { bookmarks });
+        await this._patchSupabaseBook(bookId, { bookmarks });
         return true;
-    }
-
-    async updateBookSpineStyle(id, spine_style) {
-        id = isNaN(id) ? id : parseInt(id, 10);
-        await this.updateLocalBook(id, { spine_style });
     }
 
     async updateBook(id, updates) {
         id = isNaN(id) ? id : parseInt(id, 10);
         await this.updateLocalBook(id, updates);
+        await this._patchSupabaseBook(id, updates);
     }
 
     async deleteBook(id) {
         id = isNaN(id) ? id : parseInt(id, 10);
+        const { url, isEnabled } = this.getSupabaseConfig();
+        const book = await this.getLocalBook(id);
+
+        if (isEnabled) {
+            // Try removing storage file if it belongs to our Supabase bucket
+            if (book && book.file_url && book.file_url.includes('/storage/v1/object/public/books/')) {
+                try {
+                    const relPath = book.file_url.split('/storage/v1/object/public/books/')[1];
+                    if (relPath) {
+                        await fetch(`${url}/storage/v1/object/books/${relPath}`, {
+                            method: 'DELETE',
+                            headers: this._supabaseHeaders()
+                        });
+                    }
+                } catch (e) {}
+            }
+
+            const res = await fetch(`${url}/rest/v1/books?id=eq.${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+                headers: this._supabaseHeaders()
+            });
+            if (!res.ok) {
+                throw new Error(`Could not delete book from Supabase (${res.status})`);
+            }
+        }
+
         await this.deleteLocalBook(id);
     }
 
@@ -329,6 +587,7 @@ class StorageEngine {
 
     getLocalShelves() {
         return new Promise((resolve) => {
+            if (!this.db) return resolve([]);
             const tx = this.db.transaction('shelves', 'readonly');
             const store = tx.objectStore('shelves');
             const req = store.getAll();
@@ -339,6 +598,7 @@ class StorageEngine {
 
     saveLocalShelf(shelf) {
         return new Promise((resolve) => {
+            if (!this.db) return resolve(shelf);
             const tx = this.db.transaction('shelves', 'readwrite');
             const store = tx.objectStore('shelves');
             store.put(shelf);
@@ -346,17 +606,9 @@ class StorageEngine {
         });
     }
 
-    deleteLocalShelf(id) {
-        return new Promise((resolve) => {
-            const tx = this.db.transaction('shelves', 'readwrite');
-            const store = tx.objectStore('shelves');
-            store.delete(id);
-            tx.oncomplete = () => resolve(true);
-        });
-    }
-
     getLocalBooks() {
         return new Promise((resolve) => {
+            if (!this.db) return resolve([]);
             const tx = this.db.transaction('books', 'readonly');
             const store = tx.objectStore('books');
             const req = store.getAll();
@@ -367,6 +619,7 @@ class StorageEngine {
 
     getLocalBook(id) {
         return new Promise((resolve) => {
+            if (!this.db) return resolve(null);
             const tx = this.db.transaction('books', 'readonly');
             const store = tx.objectStore('books');
             const req = store.get(id);
@@ -377,10 +630,21 @@ class StorageEngine {
 
     saveLocalBook(book) {
         return new Promise((resolve) => {
+            if (!this.db) return resolve(Date.now());
             const tx = this.db.transaction('books', 'readwrite');
             const store = tx.objectStore('books');
             const req = store.add(book);
             req.onsuccess = (e) => resolve(e.target.result);
+        });
+    }
+
+    putLocalBook(book) {
+        return new Promise((resolve) => {
+            if (!this.db) return resolve(book);
+            const tx = this.db.transaction('books', 'readwrite');
+            const store = tx.objectStore('books');
+            store.put(book);
+            tx.oncomplete = () => resolve(book);
         });
     }
 
@@ -398,6 +662,7 @@ class StorageEngine {
 
     deleteLocalBook(id) {
         return new Promise((resolve) => {
+            if (!this.db) return resolve(true);
             const tx = this.db.transaction('books', 'readwrite');
             const store = tx.objectStore('books');
             store.delete(id);

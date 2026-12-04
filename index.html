@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Cozy Nook - Hand-drawn Cozy Bookshelf</title>
+    <title>Ammu's Bookshelf</title>
     <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Gaegu:wght@400;700&family=Patrick+Hand&family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
     <!-- PWA & Mobile Web App Meta Tags -->
     <link rel="manifest" href="manifest.json">
@@ -15,360 +15,142 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Lumina">
+    <meta name="apple-mobile-web-app-title" content="Ammu's Books">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icons/icon-192.png">
     <link rel="apple-touch-icon" href="assets/images/icons/apple-touch-icon.png">
 </head>
-<body class="p-3 sm:p-4 md:p-8">
+<body class="p-3 sm:p-5 md:p-8">
 
-    <!-- Main Cozy Container -->
-    <div class="max-w-4xl mx-auto">
+    <!-- Main Container -->
+    <div class="max-w-5xl mx-auto">
 
-        <!-- Compact Mobile Top Bar (Shown on phones/small tablets < 768px) -->
-        <div class="mobile-top-bar md:hidden bg-[#fffdf9] border-2 border-[#2c221e] rounded-2xl px-4 py-2 mb-4 shadow-[3px_3px_0px_#2c221e] flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <img src="assets/images/icons/book.png" alt="" class="w-6 h-6 pixel-art-img select-none">
-                <h1 class="text-xl font-bold tracking-wide truncate">The Cozy Nook</h1>
-            </div>
-            <button type="button" id="btnQuickMobileUpload" class="hand-btn hand-btn-sm px-3.5 py-1 text-sm font-bold hand-btn-terracotta flex items-center gap-1.5" title="Slip a Book In">
-                <img src="assets/images/icons/plus.png" alt="" class="w-3.5 h-3.5 pixel-art-img">
-                <span>Book</span>
-            </button>
-        </div>
-
-        <!-- Backdrop for Mobile Retractable Side Panel -->
-        <div id="mobileSidebarBackdrop" class="mobile-sidebar-backdrop md:hidden"></div>
-
-        <!-- Top Hand-Drawn Header on Desktop / Retractable Left Side Panel on Mobile (< 768px) -->
-        <header id="mainNavPanel" class="cozy-nav-panel bg-[#fffdf9] wobbly-border p-6 mb-8 shadow-[4px_4px_0px_#2c221e] relative">
-            <!-- Tactile Left-Edge Pull Tab on Mobile to Expand/Retract Side Panel anytime -->
-            <button type="button" id="btnMobilePullTab" class="mobile-pull-tab md:hidden flex items-center justify-center" title="Toggle Side Panel">
-                <span id="mobilePullTabIcon" class="flex items-center justify-center">
-                    <img id="mobilePullTabImg" src="assets/images/ui/cat_paw.png" alt="" class="w-5 h-5 pixel-art-img select-none">
-                </span>
-            </button>
-
-            <!-- Washi tape at top (desktop) -->
+        <!-- Simple, High-Contrast Header -->
+        <header class="bg-[#fffdf9] wobbly-border p-5 sm:p-6 md:p-7 mb-6 shadow-[4px_4px_0px_#2c221e] relative">
+            <!-- Washi tape accent -->
             <div class="hidden md:block absolute -top-3 left-12 w-28 h-6 washi-tape"></div>
             <div class="hidden md:block absolute -top-3 right-16 w-24 h-6 washi-tape" style="transform: rotate(2deg); background: rgba(129, 178, 154, 0.6);"></div>
 
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="w-full md:w-auto flex items-start justify-between gap-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <img src="assets/images/icons/book.png" alt="" class="w-10 h-10 pixel-art-img select-none flex-shrink-0">
                     <div>
-                        <div class="flex items-center gap-2">
-                            <h2 class="text-2xl md:text-4xl font-bold tracking-wide">The Cozy Nook</h2>
-                        </div>
-                        <p class="text-sm md:text-lg text-[#6b584d] -mt-0.5 md:-mt-1">your quiet little corner of hand-picked digital books ~</p>
+                        <h1 class="text-3xl sm:text-4xl font-bold tracking-wide text-[#2c221e] leading-tight">Ammu's Bookshelf</h1>
+                        <p class="text-base sm:text-lg text-[#5c4a3e] mt-0.5">Tap any book below to start reading</p>
                     </div>
-                    <button type="button" id="btnCloseMobileSidebar" class="md:hidden w-8 h-8 rounded-full bg-[#faedcd] border-2 border-[#2c221e] shadow-[2px_2px_0px_#2c221e] flex items-center justify-center font-bold text-sm flex-shrink-0 hover:scale-105 active:scale-95 transition-transform" title="Retract Side Panel">
-                        <img src="assets/images/icons/close.png" alt="Close" class="w-3 h-3 pixel-art-img">
-                    </button>
                 </div>
 
-                <!-- Handcrafted UI Buttons -->
-                <div class="cozy-nav-actions flex flex-wrap items-center gap-2.5 md:gap-3 w-full md:w-auto">
-                    <button id="btnOpenUpload" class="hand-btn px-5 py-2 text-base font-bold hand-btn-terracotta flex items-center justify-center gap-2 w-full md:w-auto order-first md:order-last">
-                        <img src="assets/images/icons/plus.png" alt="" class="w-4 h-4 pixel-art-img">
-                        <span>Slip a Book In</span>
-                    </button>
-
-                    <button id="btnWoodTheme" class="hand-btn px-3.5 py-2 text-sm font-bold flex items-center justify-center gap-1.5 bg-[#f4e8d6] flex-1 md:flex-initial" title="Change Bookcase Wood Finish">
-                        <span id="woodThemeLabel">Wood: Honey Oak</span>
-                    </button>
-
-                    <button id="btnPlant" class="hand-btn px-4 py-2 text-sm md:text-base font-bold flex items-center justify-center gap-2 flex-1 md:flex-initial" style="background-color: var(--matcha);" title="Open Cozy Shelf Decor (Plants, Cats & Knick-Knacks)">
-                        <img src="assets/images/decorations/cat_mochi_idle.gif" alt="" class="w-5 h-5 pixel-art-img -my-1">
-                        <span id="plantLabel">Cozy Decor</span>
-                    </button>
-
-                    <button id="btnOpenBulkImport" class="hand-btn px-4 py-2 text-sm md:text-base font-bold flex items-center justify-center gap-2 flex-1 md:flex-initial hand-btn-honey" title="Import multiple books or an entire folder">
-                        <img src="assets/images/icons/folder.png" alt="" class="w-4 h-4 pixel-art-img">
-                        <span>Import Folder</span>
-                    </button>
-
-                    <button id="btnToggleSound" class="hand-btn px-3.5 py-2 text-sm font-bold flex items-center justify-center gap-1.5 bg-[#fffdf7] flex-1 md:flex-initial" title="Toggle Cozy UI Sound Effects">
-                        <img id="soundIconImg" src="assets/images/cat_room/decorations/toy_bell.png" alt="" class="w-4 h-4 pixel-art-img">
-                        <span id="soundLabel">Sound: On</span>
-                    </button>
-                </div>
+                <button type="button" id="btnRefreshBooks" class="hand-btn px-5 py-3 text-base font-bold bg-[#faedcd] hover:bg-[#f6e3b6] flex items-center justify-center gap-2 self-start sm:self-auto" title="Check for newly added books">
+                    <span id="refreshSpinner" class="hidden inline-block w-4 h-4 border-2 border-[#2c221e] border-t-transparent rounded-full animate-spin"></span>
+                    <span id="refreshBtnText">Check for New Books</span>
+                </button>
             </div>
 
-            <!-- Search and Shelf Filter Pills -->
-            <div class="cozy-nav-filters flex flex-wrap items-center justify-between gap-4 mt-5 md:mt-6 pt-4 border-t-2 border-dashed border-[#e6dcce]">
-                <div class="search-box-wrap">
-                    <input type="text" id="searchInput" placeholder="Search title or author..." autocomplete="off">
+            <!-- Search & Large Shelf Filter Tabs -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mt-5 pt-5 border-t-2 border-dashed border-[#e6dcce]">
+                <div class="w-full md:w-72">
+                    <input type="text" id="searchInput" placeholder="Search by title or author..." autocomplete="off"
+                        class="w-full px-4 py-3 text-base bg-[#fdfaf3] border-2 border-[#2c221e] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#e07a5f] text-[#2c221e] placeholder-[#8c786c]">
                 </div>
 
-                <div class="cozy-shelf-pills flex items-center gap-2 overflow-x-auto pb-1 w-full md:w-auto" id="shelfNavList">
-                    <button class="shelf-pill active" data-shelf-id="all">
+                <div class="flex flex-wrap items-center gap-2.5" id="shelfNavList">
+                    <button type="button" class="simple-filter-pill active" data-shelf-id="all">
                         All Books (<span id="totalBooksCount">0</span>)
                     </button>
+                    <button type="button" class="simple-filter-pill" data-shelf-id="1">
+                        Currently Reading
+                    </button>
+                    <button type="button" class="simple-filter-pill" data-shelf-id="2">
+                        Favorites
+                    </button>
                 </div>
             </div>
+
+            <!-- Subtle Sync Status Banner (only shown if offline or syncing) -->
+            <div id="syncStatusBanner" class="hidden mt-3 px-3.5 py-2 rounded-lg bg-[#fefae0] border border-[#d4a373] text-sm font-semibold text-[#5c4a3e]"></div>
         </header>
 
-        <!-- Cozy Decor Drawer (Spot Picker, Categories & Manual Decorating) -->
-        <section id="plantTrayDrawer" class="plant-tray-drawer hidden mb-8 bg-[#fffdf9] wobbly-border p-4 md:p-5 shadow-[4px_4px_0px_#2c221e] relative">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-dashed border-[#e6dcce]">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <img src="assets/images/decorations/cat_mochi_idle.gif" alt="" class="w-6 h-6 pixel-art-img">
-                    <span id="decorDrawerTitle" class="font-bold text-lg text-[#2c221e]">Cozy Shelf Decor</span>
-                    <span class="text-xs font-bold bg-[#e2f0cb] text-[#2c221e] px-2.5 py-0.5 rounded-full border border-[#2c221e]">
-                        Click any item or spot to decorate
-                    </span>
-                </div>
-                <div class="flex items-center gap-2 flex-wrap">
-                    <button id="btnClearPlants" class="hand-btn hand-btn-sm bg-[#fffdf7] text-xs font-bold px-3 py-1" title="Remove all decorations from the shelf">
-                        Clear All
-                    </button>
-                    <button id="btnClosePlantTray" class="w-7 h-7 rounded-full bg-[#faedcd] border-2 border-[#2c221e] flex items-center justify-center font-bold text-xs hover:scale-105 active:scale-95 transition-transform" title="Close Decor Drawer">
-                        <img src="assets/images/icons/close.png" alt="Close" class="w-3 h-3 pixel-art-img">
-                    </button>
-                </div>
-            </div>
-
-            <!-- Category & Spot Selectors -->
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3 pb-2.5 border-b border-[#e6dcce]">
-                <!-- Category Filter Pills (No emojis, clean text) -->
-                <div class="flex items-center gap-1.5 flex-wrap" id="decorCategorySelector">
-                    <span class="text-xs font-bold text-[#6b584d] mr-1">Category:</span>
-                    <button type="button" class="decor-cat-pill active" data-cat="all">All (51)</button>
-                    <button type="button" class="decor-cat-pill" data-cat="cats">Mini Cats (3)</button>
-                    <button type="button" class="decor-cat-pill" data-cat="knick-knacks">Knick-Knacks (13)</button>
-                    <button type="button" class="decor-cat-pill" data-cat="toys">Cat Beds & Toys (5)</button>
-                    <button type="button" class="decor-cat-pill" data-cat="plants">Plants (30)</button>
-                </div>
-
-                <!-- Target Spot Picker -->
-                <div class="flex items-center gap-1.5 flex-wrap" id="plantSpotSelector">
-                    <span class="text-xs font-bold text-[#6b584d] mr-1">Place Into:</span>
-                    <button type="button" class="plant-spot-pill active" data-spot="auto">Best Open Spot</button>
-                    <button type="button" class="plant-spot-pill" data-spot="shelftop">Shelftop</button>
-                    <button type="button" class="plant-spot-pill" data-spot="stack">Top of Stack</button>
-                    <button type="button" class="plant-spot-pill" data-spot="nook">Shelf Nook</button>
-                </div>
-            </div>
-
-            <div id="plantCatalogGrid" class="plant-catalog-grid">
-                <!-- Populated by JS with cats, knick-knacks, toys & plants -->
-            </div>
-
-            <p class="text-xs text-[#786457] mt-2.5 font-semibold">
-                Tip: Click any item to place it into the selected spot, or drag it straight to where you want it! You can flip, resize (S/M/L), or reposition them anytime.
-            </p>
-        </section>
-
-        <!-- Main Bookcase Container -->
-        <main id="shelvesContainer" class="pt-4">
-            <!-- Dynamically populated from IndexedDB / user books -->
+        <!-- Main Simplistic Wooden Bookcase -->
+        <main id="shelvesContainer" class="pt-2">
+            <!-- Populated dynamically with clean rows of front-facing book cards -->
         </main>
 
         <!-- Empty State -->
-        <div id="emptyState" class="text-center py-16 px-4 bg-[#fffdf9] wobbly-border shadow-[4px_4px_0px_#2c221e] mt-6 hidden">
-            <img src="assets/images/decorations/books.png" alt="" class="w-20 h-16 pixel-art-img mx-auto mb-3 select-none">
-            <h3 class="text-2xl font-bold mb-1">This wooden shelf is empty!</h3>
-            <p class="text-[#786457] text-lg mb-4">Slip your favorite .epub or .pdf book into this cozy corner</p>
-            <div class="flex flex-wrap items-center justify-center gap-3">
-                <button class="hand-btn hand-btn-terracotta flex items-center gap-2" onclick="document.getElementById('btnOpenUpload').click()">
-                    <img src="assets/images/icons/plus.png" alt="" class="w-4 h-4 pixel-art-img">
-                    <span>Slip a Book In</span>
-                </button>
-                <button class="hand-btn hand-btn-honey flex items-center gap-2" onclick="document.getElementById('btnOpenBulkImport').click()">
-                    <img src="assets/images/icons/folder.png" alt="" class="w-4 h-4 pixel-art-img">
-                    <span>Import Folder / Bulk</span>
-                </button>
-            </div>
+        <div id="emptyState" class="text-center py-14 px-6 bg-[#fffdf9] wobbly-border shadow-[4px_4px_0px_#2c221e] mt-6 hidden">
+            <img src="assets/images/decorations/books.png" alt="" class="w-24 h-20 pixel-art-img mx-auto mb-4 select-none">
+            <h2 id="emptyStateTitle" class="text-2xl sm:text-3xl font-bold text-[#2c221e] mb-2">No books here yet</h2>
+            <p id="emptyStateSubtitle" class="text-[#5c4a3e] text-lg mb-6 max-w-md mx-auto">New books uploaded for you will appear right here automatically.</p>
+            <button type="button" id="btnEmptyShowAll" class="hidden hand-btn hand-btn-terracotta px-6 py-3 text-lg font-bold">
+                Show All Books
+            </button>
         </div>
 
-        <!-- Hand-drawn Footer -->
-        <footer class="mt-14 text-center text-[#786457] text-base flex flex-col items-center gap-1">
-            <p>Drawn with ink, tea, and warm thoughts for your digital reading</p>
-            <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-[#9a8576] mt-1">
-                <span id="storageModeLabel">Stored safely in your local browser</span>
+        <!-- Quiet Footer with Manage Library link for Remote Uploader -->
+        <footer class="mt-12 mb-6 text-center text-[#786457] text-sm flex flex-col items-center gap-2">
+            <p class="text-base">Made with love for Ammu's quiet reading time</p>
+            <div class="flex flex-wrap items-center justify-center gap-3 text-xs text-[#8c786c]">
+                <span id="storageModeLabel">Local Mode</span>
                 <span>•</span>
-                <button type="button" id="btnResetApp" class="underline hover:text-[#2c221e] cursor-pointer" title="Reset bookshelf data if anything looks wrong">Reset Cache</button>
-                <span>•</span>
-                <button type="button" id="btnOpenCredits" class="underline hover:text-[#2c221e] font-semibold cursor-pointer" title="View artist and creator credits">Credits &amp; Artists</button>
+                <button type="button" id="btnOpenManage" class="underline hover:text-[#2c221e] font-semibold cursor-pointer py-1 px-2">
+                    Manage Library &amp; Upload Books
+                </button>
             </div>
-            <p class="text-[11px] text-[#a49182] mt-1 max-w-md mx-auto">
-                With gratitude to the talented indie pixel artists and audio creators whose game packs helped bring this cozy nook to life.
-            </p>
         </footer>
     </div>
 
-    
-    <!-- ================= CREDITS & ATTRIBUTIONS MODAL ================= -->
-    <div id="creditsModal" class="modal-backdrop">
-        <div class="bounce-in bg-[#fffefb] wobbly-border max-w-lg w-full max-h-[90dvh] overflow-y-auto cozy-scroll p-6 md:p-8 shadow-[8px_8px_0px_#2c221e] relative">
-            <div class="hidden sm:block absolute -top-3 left-1/2 -translate-x-1/2 w-32 h-6 washi-tape"></div>
-
-            <button type="button" id="btnCloseCreditsModal" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#faedcd] border-2 border-[#2c221e] flex items-center justify-center font-bold hover:scale-105 active:scale-95 transition-transform" title="Close">
-                <img src="assets/images/icons/close.png" alt="Close" class="w-3.5 h-3.5 pixel-art-img">
-            </button>
-
-            <div class="flex items-center gap-2 mb-3">
-                <img src="assets/images/ui/cat_paw.png" alt="" class="w-5 h-5 pixel-art-img">
-                <h3 class="text-xl font-bold text-[#2c221e]">Artist &amp; Creator Credits</h3>
-            </div>
-            
-            <p class="text-xs text-[#786457] leading-relaxed mb-4">
-                Lumina Bookshelf is crafted with deep appreciation for indie creators. All original artwork, pixel illustrations, and audio files remain the intellectual property of their respective artists, used under their free creator and sampler licenses:
-            </p>
-
-            <div class="space-y-3 text-xs text-[#2c221e]">
-                <!-- Audio Pack -->
-                <div class="bg-[#fbf7ee] border border-[#d8c7b5] rounded-lg p-3">
-                    <div class="font-bold text-[#3e2c24] flex items-center justify-between">
-                        <span>Cosy UI Sound Pack</span>
-                        <span class="text-[10px] bg-[#e7d8c9] px-2 py-0.5 rounded font-semibold text-[#5e4334]">Audio FX</span>
-                    </div>
-                    <p class="text-[#786457] mt-0.5">Created by <strong class="text-[#2c221e]">Leckie Pixel Studio</strong></p>
-                    <p class="text-[11px] text-[#9a8576] mt-0.5">Tactile clicks, page turns, gentle pops, cat meows, and reward fanfare.</p>
-                </div>
-
-                <!-- Cozy UI Pack -->
-                <div class="bg-[#fbf7ee] border border-[#d8c7b5] rounded-lg p-3">
-                    <div class="font-bold text-[#3e2c24] flex items-center justify-between">
-                        <span>Cozy UI Pack</span>
-                        <span class="text-[10px] bg-[#e7d8c9] px-2 py-0.5 rounded font-semibold text-[#5e4334]">UI &amp; Wood</span>
-                    </div>
-                    <p class="text-[#786457] mt-0.5">Created by <strong class="text-[#2c221e]">dobo_ui</strong></p>
-                    <a href="https://dobo-ui.itch.io/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-[#b55a30] underline hover:text-[#8f3e1b]">dobo-ui.itch.io</a>
-                </div>
-
-                <!-- Sprout Lands UI -->
-                <div class="bg-[#fbf7ee] border border-[#d8c7b5] rounded-lg p-3">
-                    <div class="font-bold text-[#3e2c24] flex items-center justify-between">
-                        <span>Sprout Lands UI Pack</span>
-                        <span class="text-[10px] bg-[#e7d8c9] px-2 py-0.5 rounded font-semibold text-[#5e4334]">Icons &amp; Slots</span>
-                    </div>
-                    <p class="text-[#786457] mt-0.5">Created by <strong class="text-[#2c221e]">Cup Nooble</strong></p>
-                    <a href="https://cupnooble.itch.io/sprout-lands-asset-pack" target="_blank" rel="noopener noreferrer" class="text-[11px] text-[#b55a30] underline hover:text-[#8f3e1b]">cupnooble.itch.io/sprout-lands-asset-pack</a>
-                </div>
-
-                <!-- Cat Animations -->
-                <div class="bg-[#fbf7ee] border border-[#d8c7b5] rounded-lg p-3">
-                    <div class="font-bold text-[#3e2c24] flex items-center justify-between">
-                        <span>Pixel Cats &amp; Animation Sprites</span>
-                        <span class="text-[10px] bg-[#e7d8c9] px-2 py-0.5 rounded font-semibold text-[#5e4334]">Characters</span>
-                    </div>
-                    <p class="text-[#786457] mt-0.5">Created by <strong class="text-[#2c221e]">SeepGood &amp; Indie Pixel Artists</strong></p>
-                    <p class="text-[11px] text-[#9a8576] mt-0.5">Mini animated cats: Mochi in box, idle grooming, and sleeping ginger loaf.</p>
-                </div>
-
-                <!-- Houseplants & Knick-Knacks -->
-                <div class="bg-[#fbf7ee] border border-[#d8c7b5] rounded-lg p-3">
-                    <div class="font-bold text-[#3e2c24] flex items-center justify-between">
-                        <span>Cozy Houseplants &amp; Cat Room Decor</span>
-                        <span class="text-[10px] bg-[#e7d8c9] px-2 py-0.5 rounded font-semibold text-[#5e4334]">Decor &amp; Plants</span>
-                    </div>
-                    <p class="text-[#786457] mt-0.5">Created by <strong class="text-[#2c221e]">Indie Pixel Creators on itch.io</strong></p>
-                    <p class="text-[11px] text-[#9a8576] mt-0.5">Houseplants (monsteras, palms, ferns), coffee cups, tea sets, cushions &amp; bells.</p>
-                </div>
-            </div>
-
-            <div class="mt-5 text-center">
-                <button type="button" id="btnCreditsOk" class="hand-btn px-6 py-2 bg-[#d4a373] text-white font-bold text-xs uppercase tracking-wider hover:bg-[#c39262] transition-colors">
-                    Close Credits
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ================= PULL-OUT BOOK MODAL ================= -->
+    <!-- ================= SIMPLE ONE-TAP BOOK MODAL (FOR AMMU) ================= -->
     <div id="readModal" class="modal-backdrop">
-        <div class="bounce-in bg-[#fffefb] wobbly-border max-w-2xl w-full max-h-[90dvh] overflow-y-auto cozy-scroll p-5 md:p-8 shadow-[8px_8px_0px_#2c221e] relative">
-            <div class="hidden sm:block absolute -top-3 left-1/2 -translate-x-1/2 w-32 h-6 washi-tape"></div>
-
-            <button id="btnCloseReadModal" class="absolute top-3.5 right-3.5 md:top-4 md:right-4 w-9 h-9 rounded-full bg-[#faedcd] border-2 border-[#2c221e] shadow-[2px_2px_0px_#2c221e] flex items-center justify-center font-bold text-lg hover:scale-110 active:scale-95 transition-transform z-20" title="Put back on shelf">
-                <img src="assets/images/icons/close.png" alt="Close" class="w-3.5 h-3.5 pixel-art-img">
+        <div class="bounce-in bg-[#fffefb] wobbly-border max-w-xl w-full max-h-[92dvh] overflow-y-auto cozy-scroll p-6 sm:p-8 shadow-[8px_8px_0px_#2c221e] relative">
+            <button type="button" id="btnCloseReadModal" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-[#faedcd] border-2 border-[#2c221e] shadow-[2px_2px_0px_#2c221e] flex items-center justify-center font-bold hover:scale-105 active:scale-95 transition-transform z-20" title="Close">
+                <img src="assets/images/icons/close.png" alt="Close" class="w-4 h-4 pixel-art-img">
             </button>
 
-            <div class="flex flex-col md:flex-row gap-4 md:gap-6 items-center md:items-start mt-1 md:mt-2">
-                <!-- Book Cover Column -->
-                <div class="flex flex-col items-center w-36 sm:w-44 md:w-48 flex-shrink-0">
-                    <div id="modalCover" class="w-full h-48 sm:h-56 md:h-64 rounded-xl border-2 border-[#2c221e] shadow-[4px_4px_0px_#2c221e] flex flex-col justify-between p-3 md:p-4 relative overflow-hidden bg-cover bg-center">
+            <div class="flex flex-col sm:flex-row gap-6 items-center sm:items-start mt-2">
+                <!-- Large Book Cover -->
+                <div class="w-44 sm:w-48 flex-shrink-0">
+                    <div id="modalCover" class="w-full h-64 rounded-xl border-2 border-[#2c221e] shadow-[4px_4px_0px_#2c221e] flex flex-col justify-between p-4 relative overflow-hidden bg-cover bg-center">
                         <div class="flex justify-end items-start z-10">
-                            <span id="modalEmoji" class="hidden"></span>
-                            <span id="modalFileType" class="text-xs px-2 py-0.5 rounded bg-black/40 text-white font-bold uppercase">EPUB</span>
+                            <span id="modalFileType" class="text-xs px-2.5 py-0.5 rounded bg-black/50 text-white font-bold uppercase">EPUB</span>
                         </div>
-                        <div id="modalCoverTitleBox" class="z-10 bg-[#fffdf7] border-2 border-[#2c221e] p-2.5 rounded-md text-[#2c221e] shadow-sm text-center my-auto">
-                            <h3 id="modalBookTitle" class="font-lora text-sm font-bold leading-snug">Book Title</h3>
-                            <div class="w-8 h-[1px] bg-[#2c221e]/30 mx-auto my-1.5"></div>
-                            <p id="modalBookAuthor" class="font-lora italic text-xs text-[#5c4a3e]">Author Name</p>
+                        <div id="modalCoverTitleBox" class="z-10 bg-[#fffdf7] border-2 border-[#2c221e] p-3 rounded-lg text-[#2c221e] shadow-sm text-center my-auto">
+                            <h3 id="modalBookTitle" class="font-lora text-base font-bold leading-snug">Book Title</h3>
+                            <div class="w-10 h-[1px] bg-[#2c221e]/30 mx-auto my-2"></div>
+                            <p id="modalBookAuthor" class="font-lora italic text-sm text-[#5c4a3e]">Author Name</p>
                         </div>
-                    </div>
-                    <div class="mt-2 w-full">
-                        <label for="changeCoverFileInput" class="w-full text-center hand-btn hand-btn-sm bg-[#faedcd] cursor-pointer text-xs font-bold py-1.5 flex items-center justify-center gap-1.5 hover:bg-[#f8e6b8] shadow-sm select-none">
-                            Change Cover
-                        </label>
-                        <input type="file" id="changeCoverFileInput" accept="image/*" class="hidden">
                     </div>
                 </div>
 
-                <!-- Book Details & Placement Controls -->
-                <div class="flex-1 flex flex-col justify-between w-full">
+                <!-- Book Title, Progress & Big Action Buttons -->
+                <div class="flex-1 flex flex-col justify-between w-full text-center sm:text-left">
                     <div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pr-8 md:pr-0">
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold px-2 py-0.5 bg-[#fefae0] border border-[#2c221e] rounded">CURRENTLY READING</span>
-                                <span class="text-xs text-[#8c786c]" id="modalShelfBadge">Saved to your shelf</span>
+                        <h2 id="modalDetailTitle" class="text-2xl sm:text-3xl font-bold text-[#2c221e] leading-snug pr-0 sm:pr-8">Book Title</h2>
+                        <p id="modalDetailAuthor" class="text-lg font-semibold text-[#b55a30] mt-1 mb-4">by Author</p>
+
+                        <!-- Simple Progress Bar -->
+                        <div class="bg-[#fdfaf3] border-2 border-[#e6dcce] rounded-xl p-3.5 mb-5">
+                            <div class="flex justify-between text-sm font-bold text-[#5c4a3e] mb-2">
+                                <span>Reading Progress</span>
+                                <span id="modalProgText">Not started yet</span>
                             </div>
-                            <button type="button" id="btnToggleFavorite" class="hand-btn hand-btn-sm bg-white text-xs font-bold py-1 px-3 flex items-center gap-1.5 hover:bg-[#fff9e6] transition-colors">
-                                <img src="assets/images/icons/star.png" id="modalFavoriteIconImg" alt="" class="w-3.5 h-3.5 pixel-art-img">
-                                <span id="favoriteBtnText">Mark as Favorite</span>
-                            </button>
-                        </div>
-
-                        <h2 id="modalDetailTitle" class="text-xl md:text-2xl font-bold text-[#2c221e] leading-snug">Book Title</h2>
-                        <p id="modalDetailAuthor" class="text-sm md:text-base font-bold text-[#e07a5f] mb-1">by Author</p>
-                    </div>
-
-                    <!-- SHELF ARRANGEMENT STYLES -->
-                    <div class="my-3 md:my-4 pt-3 border-t-2 border-dashed border-[#e0d6c5]">
-                        <label class="block text-xs font-bold text-[#5a483d] mb-2">Shelf Arrangement Style (Stacks pile to the top border; 1–2 stacked books hold spines on top):</label>
-                        <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5 md:gap-2">
-                            <button type="button" class="btn-spine-style hand-btn hand-btn-sm" data-style="spine">Spine</button>
-                            <button type="button" class="btn-spine-style hand-btn hand-btn-sm" data-style="front">Front</button>
-                            <button type="button" class="btn-spine-style hand-btn hand-btn-sm" data-style="leaning">Lean</button>
-                            <button type="button" class="btn-spine-style hand-btn hand-btn-sm" data-style="stacked">Stack</button>
-                            <button type="button" class="btn-spine-style hand-btn hand-btn-sm" data-style="top-spine">On Stack</button>
-                        </div>
-
-                        <!-- SPINE COLOR PALETTE OPTIONS -->
-                        <div class="mt-3 pt-2.5 border-t border-dashed border-[#e6dec8]">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label class="block text-xs font-bold text-[#5a483d]">Spine Color Palette:</label>
-                                <span id="selectedPaletteLabel" class="text-[11px] font-bold text-[#7d695c]">Auto Varied</span>
+                            <div class="w-full h-4 bg-[#ede2cf] rounded-full border border-[#2c221e] overflow-hidden">
+                                <div id="modalProgFill" class="h-full bg-[#e07a5f] rounded-full transition-all" style="width: 0%;"></div>
                             </div>
-                            <div id="spineColorSwatches" class="flex flex-wrap items-center gap-2 md:gap-1.5"></div>
                         </div>
                     </div>
 
-                    <!-- Reading Bookmark Progress -->
-                    <div class="pt-2 border-t-2 border-dashed border-[#e0d6c5]">
-                        <div class="flex justify-between text-xs font-bold text-[#7d695c] mb-1">
-                            <span>Bookmark Progress</span>
-                            <span id="modalProgText">0% completed</span>
-                        </div>
-                        <div class="w-full h-3 bg-[#ede2cf] rounded-full border border-[#2c221e] overflow-hidden">
-                            <div id="modalProgFill" class="h-full bg-[#e07a5f] rounded-full border-r border-[#2c221e]" style="width: 0%;"></div>
-                        </div>
+                    <div class="flex flex-col gap-3">
+                        <button type="button" id="btnOpenReader" class="hand-btn hand-btn-terracotta w-full py-4 text-xl font-bold text-white flex items-center justify-center gap-2.5">
+                            <span id="btnOpenReaderText">Start Reading</span>
+                            <img src="assets/images/ui/arrow_wood_right.png" alt="" class="w-4 h-2.5 pixel-art-img">
+                        </button>
 
-                        <div class="flex items-center justify-between gap-2 mt-4 md:mt-5">
-                            <button id="btnDeleteBook" class="text-xs font-bold text-[#a84242] hover:underline flex items-center gap-1">
-                                <img src="assets/images/icons/trash.png" alt="" class="w-3.5 h-3.5 pixel-art-img">
-                                <span>Remove from shelf</span>
+                        <div class="flex gap-3">
+                            <button type="button" id="btnToggleFavorite" class="hand-btn flex-1 py-3 text-base font-bold bg-[#fffdf7] flex items-center justify-center gap-2 hover:bg-[#fff9e6]">
+                                <img src="assets/images/icons/star.png" id="modalFavoriteIconImg" alt="" class="w-4 h-4 pixel-art-img">
+                                <span id="favoriteBtnText">Add to Favorites</span>
                             </button>
-                            <div class="flex items-center gap-2">
-                                <button id="btnPutBack" class="hand-btn hand-btn-sm bg-[#faedcd]">
-                                    Put Back
-                                </button>
-                                <button id="btnOpenReader" class="hand-btn hand-btn-sm hand-btn-terracotta text-white flex items-center gap-1.5">
-                                    <span>Open &amp; Read</span>
-                                    <img src="assets/images/ui/arrow_wood_right.png" alt="" class="w-3.5 h-2 pixel-art-img">
-                                </button>
-                            </div>
+                            <button type="button" id="btnPutBack" class="hand-btn px-6 py-3 text-base font-bold bg-[#faedcd]">
+                                Close
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -376,182 +158,120 @@
         </div>
     </div>
 
-    <!-- ================= ADD BOOK MODAL ================= -->
-    <div id="uploadModal" class="modal-backdrop">
-        <div class="bounce-in bg-[#fffefb] wobbly-border max-w-md w-full max-h-[90dvh] overflow-y-auto cozy-scroll p-5 md:p-6 shadow-[8px_8px_0px_#2c221e] relative">
-            <button id="btnCloseUploadModal" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#faedcd] border-2 border-[#2c221e] flex items-center justify-center font-bold hover:scale-105 active:scale-95 transition-transform" title="Close">
-                <img src="assets/images/icons/close.png" alt="Close" class="w-3 h-3 pixel-art-img">
+    <!-- ================= MANAGE LIBRARY & REMOTE UPLOAD MODAL (FOR ADMIN/FAMILY) ================= -->
+    <div id="manageModal" class="modal-backdrop">
+        <div class="bounce-in bg-[#fffefb] wobbly-border max-w-2xl w-full max-h-[92dvh] overflow-y-auto cozy-scroll p-6 sm:p-7 shadow-[8px_8px_0px_#2c221e] relative">
+            <button type="button" id="btnCloseManageModal" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#faedcd] border-2 border-[#2c221e] flex items-center justify-center font-bold hover:scale-105 active:scale-95 transition-transform" title="Close">
+                <img src="assets/images/icons/close.png" alt="Close" class="w-3.5 h-3.5 pixel-art-img">
             </button>
-            
-            <h3 class="text-2xl font-bold mb-1">Slip a New Book In</h3>
-            <p class="text-sm text-[#7d695c] mb-3">Drop an .epub, .pdf, or .mobi file (covers &amp; titles auto-extracted!)</p>
 
-            <form id="uploadForm">
-                <input type="file" id="bookFileInput" accept=".epub,.pdf,.mobi,.azw,.azw3,application/pdf,application/epub+zip,application/x-mobipocket-ebook" required hidden>
-                
-                <div id="dropZone" class="border-2 border-dashed border-[#2c221e] rounded-xl p-6 text-center bg-[#fdfaf3] mb-4 cursor-pointer hover:bg-[#f8f2e2] transition-colors">
-                    <img src="assets/images/icons/book_stack.png" alt="" class="w-10 h-8 pixel-art-img mx-auto mb-2 select-none">
-                    <p class="font-bold text-base">Drop your book file here</p>
-                    <p class="text-xs text-[#8c786c]">or click to browse your computer</p>
-                </div>
+            <h2 class="text-2xl font-bold text-[#2c221e] mb-1">Manage Library &amp; Cloud Sync</h2>
+            <p class="text-sm text-[#6b584d] mb-5">Upload books remotely for Ammu or configure your Supabase connection.</p>
 
-                <div id="fileBanner" class="p-3 bg-[#faedcd] border-2 border-[#2c221e] rounded-lg mb-4 flex items-center justify-between hidden">
-                    <div class="flex items-center gap-2">
-                        <span id="fileNameLabel" class="font-bold text-sm truncate max-w-[220px]">book.epub</span>
+            <!-- Section 1: Upload New Book -->
+            <div class="bg-[#fdfaf3] border-2 border-[#2c221e] rounded-xl p-4 sm:p-5 mb-5">
+                <h3 class="text-lg font-bold text-[#2c221e] mb-1">Upload a New Book</h3>
+                <p class="text-xs text-[#6b584d] mb-3">Choose an .epub, .pdf, or .mobi file. Title, author, and cover are detected automatically.</p>
+
+                <form id="uploadForm">
+                    <input type="file" id="bookFileInput" accept=".epub,.pdf,.mobi,.azw,.azw3,application/pdf,application/epub+zip,application/x-mobipocket-ebook" required hidden>
+
+                    <div id="dropZone" class="border-2 border-dashed border-[#2c221e] rounded-xl p-5 text-center bg-[#fffdf9] mb-3 cursor-pointer hover:bg-[#f8f2e2] transition-colors">
+                        <img src="assets/images/icons/book_stack.png" alt="" class="w-10 h-8 pixel-art-img mx-auto mb-2 select-none">
+                        <p class="font-bold text-base text-[#2c221e]">Click here to choose a book file</p>
+                        <p class="text-xs text-[#8c786c]">or drag and drop .epub / .pdf / .mobi</p>
                     </div>
-                    <button type="button" id="btnRemoveFile" class="font-bold text-sm text-red-700 hover:scale-110 active:scale-95 transition-transform" title="Remove selected file">
-                        <img src="assets/images/icons/close.png" alt="Remove" class="w-3 h-3 pixel-art-img">
-                    </button>
-                </div>
 
-                <!-- Cover Preview & Choice Option -->
-                <div id="uploadCoverPreviewSection" class="p-3 bg-[#fdfaf3] border-2 border-[#2c221e] rounded-xl mb-4 hidden">
-                    <div class="flex items-center gap-3">
-                        <div id="uploadCoverThumb" class="w-16 h-22 rounded-md border-2 border-[#2c221e] bg-cover bg-center bg-[#ede2cf] flex items-center justify-center text-xs font-bold text-[#7d695c] flex-shrink-0 shadow-sm overflow-hidden">
-                            <span id="uploadCoverPlaceholder">Cover</span>
-                        </div>
-                        <div class="flex-1 space-y-1.5">
-                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#2c221e] select-none">
-                                <input type="checkbox" id="useDetectedCoverCheckbox" class="w-4 h-4 rounded text-[#e07a5f] accent-[#e07a5f]" checked>
-                                <span>Use official / detected cover</span>
-                            </label>
-                            <div class="flex items-center gap-2 pt-1">
-                                <label for="customCoverInput" class="hand-btn hand-btn-sm bg-[#faedcd] text-xs font-bold py-1 px-2.5 cursor-pointer flex items-center gap-1 hover:bg-[#f8e6b8] select-none">
-                                    Custom Cover
+                    <div id="fileBanner" class="p-3 bg-[#faedcd] border-2 border-[#2c221e] rounded-lg mb-3 flex items-center justify-between hidden">
+                        <span id="fileNameLabel" class="font-bold text-sm truncate max-w-[260px]">book.epub</span>
+                        <button type="button" id="btnRemoveFile" class="font-bold text-sm text-red-700 px-2 py-0.5 hover:underline">Remove</button>
+                    </div>
+
+                    <!-- Cover Preview -->
+                    <div id="uploadCoverPreviewSection" class="p-3 bg-[#fffdf9] border-2 border-[#2c221e] rounded-xl mb-3 hidden">
+                        <div class="flex items-center gap-3">
+                            <div id="uploadCoverThumb" class="w-14 h-20 rounded-md border-2 border-[#2c221e] bg-cover bg-center bg-[#ede2cf] flex items-center justify-center text-xs font-bold text-[#7d695c] flex-shrink-0 overflow-hidden">
+                                <span id="uploadCoverPlaceholder">Cover</span>
+                            </div>
+                            <div class="flex-1 space-y-1.5">
+                                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#2c221e]">
+                                    <input type="checkbox" id="useDetectedCoverCheckbox" class="w-4 h-4 accent-[#e07a5f]" checked>
+                                    <span>Use detected cover</span>
+                                </label>
+                                <label for="customCoverInput" class="inline-block hand-btn hand-btn-sm bg-[#faedcd] text-xs font-bold py-1 px-2.5 cursor-pointer">
+                                    Upload Custom Cover
                                 </label>
                                 <input type="file" id="customCoverInput" accept="image/*" class="hidden">
-                                <span id="customCoverStatus" class="text-[11px] text-[#7d695c] truncate max-w-[130px]"></span>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="space-y-3 mb-4">
-                    <div class="hidden">
-                        <label class="block text-xs font-bold text-[#5a483d] mb-1">Shelf</label>
-                        <select id="uploadShelfSelect" class="w-full p-2 bg-white border-2 border-[#2c221e] rounded-lg text-sm font-bold">
-                            <!-- Populated dynamically -->
-                        </select>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Book Title</label>
+                            <input type="text" id="bookTitleInput" placeholder="e.g. Pride and Prejudice" required
+                                class="w-full px-3 py-2 text-sm bg-white border-2 border-[#2c221e] rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Author</label>
+                            <input type="text" id="bookAuthorInput" placeholder="e.g. Jane Austen"
+                                class="w-full px-3 py-2 text-sm bg-white border-2 border-[#2c221e] rounded-lg">
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-[#5a483d] mb-1">Title</label>
-                        <input type="text" id="bookTitleInput" class="w-full p-2 bg-white border-2 border-[#2c221e] rounded-lg text-sm" placeholder="Auto-detected from EPUB">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-[#5a483d] mb-1">Author</label>
-                        <input type="text" id="bookAuthorInput" class="w-full p-2 bg-white border-2 border-[#2c221e] rounded-lg text-sm" placeholder="Auto-detected from EPUB">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-[#5a483d] mb-1">Initial Display Style</label>
-                        <select id="uploadStyleSelect" class="w-full p-2 bg-white border-2 border-[#2c221e] rounded-lg text-sm font-bold">
-                            <option value="spine" selected>Standing Spine</option>
-                            <option value="front">Front-Facing Cover</option>
-                            <option value="leaning">Leaning Book</option>
-                            <option value="stacked">Stacked Flat</option>
-                            <option value="top-spine">Spine on Top of Stack</option>
-                        </select>
-                    </div>
-                </div>
 
-                <div class="flex justify-end gap-2">
-                    <button type="button" id="btnCancelUpload" class="hand-btn hand-btn-sm bg-[#faedcd]">Cancel</button>
-                    <button type="submit" id="btnSubmitUpload" class="hand-btn hand-btn-sm hand-btn-matcha text-white">Place on Shelf</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ================= BULK & FOLDER IMPORT MODAL ================= -->
-    <div id="bulkImportModal" class="modal-backdrop">
-        <div class="bounce-in bg-[#fffefb] wobbly-border max-w-lg w-full max-h-[90dvh] overflow-y-auto cozy-scroll p-6 md:p-8 shadow-[8px_8px_0px_#2c221e] relative">
-            <button type="button" id="btnCloseBulkModal" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#faedcd] border-2 border-[#2c221e] flex items-center justify-center font-bold hover:scale-105 active:scale-95 transition-transform" title="Close">
-                <img src="assets/images/icons/close.png" alt="Close" class="w-3.5 h-3.5 pixel-art-img">
-            </button>
-
-            <div class="flex items-center gap-2 mb-1">
-                <img src="assets/images/icons/folder.png" alt="" class="w-6 h-6 pixel-art-img select-none">
-                <h3 class="text-2xl font-bold">Import Books in Bulk</h3>
+                    <button type="submit" id="btnSubmitUpload" class="hand-btn hand-btn-terracotta w-full py-3 text-base font-bold text-white">
+                        Upload Book to Ammu's Shelf
+                    </button>
+                </form>
             </div>
-            <p class="text-sm text-[#7d695c] mb-5">
-                Quickly add books from an entire folder or bulk select multiple ebooks. Titles, authors, and official covers are detected automatically!
-            </p>
 
-            <!-- State 1: Choose Option / Drag & Drop -->
-            <div id="bulkImportChooser" class="space-y-4">
-                <!-- Drop zone for bulk drag & drop -->
-                <div id="bulkDropZone" class="border-2 border-dashed border-[#2c221e] rounded-xl p-6 text-center bg-[#fdfbf7] cursor-pointer hover:bg-[#f6efe2] transition-colors">
-                    <img src="assets/images/decorations/books.png" alt="" class="w-14 h-11 pixel-art-img mx-auto mb-2 select-none">
-                    <p class="font-bold text-base text-[#2c221e] mb-1">Drag &amp; drop an entire folder or book files here</p>
-                    <p class="text-xs text-[#7d695c]">or choose one of the options below</p>
+            <!-- Section 2: Supabase Cloud Setup -->
+            <div class="bg-[#fdfaf3] border-2 border-[#2c221e] rounded-xl p-4 sm:p-5 mb-5">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <h3 class="text-lg font-bold text-[#2c221e]">Cloud Sync (Supabase)</h3>
+                    <span id="supabaseStatusBadge" class="text-xs font-bold px-2.5 py-1 rounded-full border border-[#2c221e] bg-[#faedcd]">Not Connected</span>
                 </div>
+                <p class="text-xs text-[#6b584d] mb-3">Connect your Supabase project so books you upload appear on Ammu's tablet automatically.</p>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <!-- Option A: Pick an entire folder -->
-                    <button type="button" id="btnTriggerFolderPick" class="hand-btn p-4 flex flex-col items-center justify-center gap-2 text-center bg-[#faedcd] hover:bg-[#f5e3b5] transition-all">
-                        <img src="assets/images/icons/folder.png" alt="" class="w-8 h-8 pixel-art-img select-none mb-1">
-                        <div>
-                            <span class="block font-bold text-base text-[#2c221e]">Select Folder</span>
-                            <span class="block text-xs text-[#7d695c]">Recursively imports folder</span>
-                        </div>
-                    </button>
-                    <!-- Hidden input for webkitdirectory folder upload -->
-                    <input type="file" id="bulkFolderInput" webkitdirectory directory multiple accept=".epub,.pdf,.mobi,.azw,.azw3" class="hidden">
-
-                    <!-- Option B: Select multiple files -->
-                    <button type="button" id="btnTriggerMultiFilesPick" class="hand-btn p-4 flex flex-col items-center justify-center gap-2 text-center bg-[#e2f0cb] hover:bg-[#d4e7b8] transition-all">
-                        <img src="assets/images/icons/book_open.png" alt="" class="w-8 h-8 pixel-art-img select-none mb-1">
-                        <div>
-                            <span class="block font-bold text-base text-[#2c221e]">Select Files</span>
-                            <span class="block text-xs text-[#7d695c]">Pick multiple .epub, .pdf, .mobi</span>
-                        </div>
-                    </button>
-                    <!-- Hidden input for multiple files upload -->
-                    <input type="file" id="bulkFilesInput" multiple accept=".epub,.pdf,.mobi,.azw,.azw3,application/pdf,application/epub+zip,application/x-mobipocket-ebook" class="hidden">
-                </div>
-
-                <div class="text-xs text-[#8c786a] text-center pt-2 border-t border-dashed border-[#e6dcce]">
-                    Supports <b>.epub</b>, <b>.pdf</b>, and <b>.mobi</b> ebooks. Covers are parsed in high quality with automatic spine styling.
+                <div class="space-y-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Supabase Project URL</label>
+                        <input type="url" id="supabaseUrlInput" placeholder="https://your-project.supabase.co"
+                            class="w-full px-3 py-2 text-sm bg-white border-2 border-[#2c221e] rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Supabase Anon Public Key</label>
+                        <input type="password" id="supabaseKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                            class="w-full px-3 py-2 text-sm bg-white border-2 border-[#2c221e] rounded-lg">
+                    </div>
+                    <div id="supabaseTestMsg" class="hidden text-xs font-bold p-2 rounded-lg"></div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button type="button" id="btnSaveSupabase" class="hand-btn hand-btn-sm bg-[#81b29a] text-white font-bold px-4 py-2">
+                            Test &amp; Save Connection
+                        </button>
+                        <button type="button" id="btnClearSupabase" class="hand-btn hand-btn-sm bg-[#fffdf7] text-xs font-bold px-3 py-2">
+                            Disconnect
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <!-- State 2: Progress Indicator during Batch Processing -->
-            <div id="bulkImportProgress" class="hidden py-6 text-center space-y-4">
-                <div class="inline-block p-4 rounded-full bg-[#faedcd] border-2 border-[#2c221e] shadow-[2px_2px_0px_#2c221e] animate-bounce">
-                    <img src="assets/images/decorations/cat_sleeping_1.png" alt="" class="w-12 h-10 pixel-art-img mx-auto select-none">
+            <!-- Section 3: Remove Books -->
+            <div class="bg-[#fdfaf3] border-2 border-[#2c221e] rounded-xl p-4 sm:p-5">
+                <h3 class="text-lg font-bold text-[#2c221e] mb-2">Books on Shelf</h3>
+                <div id="manageBooksList" class="space-y-2 max-h-56 overflow-y-auto cozy-scroll pr-1">
+                    <!-- Populated by JS -->
                 </div>
-                <div>
-                    <h4 id="bulkProgressTitle" class="text-xl font-bold text-[#2c221e]">Placing Books on Shelf...</h4>
-                    <p id="bulkProgressSub" class="text-xs text-[#7d695c] mt-1 truncate max-w-xs mx-auto">Reading metadata...</p>
-                </div>
-                <div class="w-full bg-[#ede4d8] border-2 border-[#2c221e] rounded-full h-5 overflow-hidden relative shadow-inner">
-                    <div id="bulkProgressBar" class="h-full bg-[#e07a5f] transition-all duration-200" style="width: 0%;"></div>
-                </div>
-                <p id="bulkProgressCount" class="text-sm font-bold text-[#2c221e]">0 of 0 books processed</p>
             </div>
         </div>
     </div>
 
-    <!-- Notification Toast -->
-    <div class="toast-container" id="toastContainer"></div>
-
-    <!-- Client Scripts -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/epubjs/dist/epub.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="assets/js/mobi_parser.js?v=2.4"></script>
-    <script src="assets/js/db.js?v=2.4"></script>
-    <script src="assets/js/epub_extractor.js?v=2.4"></script>
-    <script src="assets/js/sound.js?v=2.5"></script>
-    <script src="assets/js/app.js?v=2.5"></script>
-    <!-- Service Worker Registration -->
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch((err) => {
-                    console.log('SW registration error:', err);
-                });
-            });
-        }
-    </script>
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/epub_extractor.js"></script>
+    <script src="assets/js/mobi_parser.js"></script>
+    <script src="assets/js/db.js"></script>
+    <script src="assets/js/app.js"></script>
 </body>
 </html>

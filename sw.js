@@ -3,7 +3,7 @@
  * Provides offline shell caching and instant load times.
  */
 
-const CACHE_NAME = 'lumina-bookshelf-v1.0';
+const CACHE_NAME = 'ammus-bookshelf-v1.0';
 
 const PRECACHE_ASSETS = [
     './',
@@ -12,6 +12,7 @@ const PRECACHE_ASSETS = [
     './manifest.json',
     './assets/css/style.css',
     './assets/css/reader.css',
+    './assets/js/supabase-config.js',
     './assets/js/db.js',
     './assets/js/app.js',
     './assets/js/reader.js',
@@ -65,8 +66,9 @@ self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (req.method !== 'GET') return;
 
-    // Ignore non-http requests (chrome-extension, etc)
+    // Ignore non-http requests (chrome-extension, etc) and Supabase API calls
     if (!req.url.startsWith('http')) return;
+    if (req.url.includes('supabase.co') || req.url.includes('/rest/v1/') || req.url.includes('/storage/v1/')) return;
 
     // HTML documents: try network first, fallback to cached offline shell
     if (req.headers.get('accept') && req.headers.get('accept').includes('text/html')) {

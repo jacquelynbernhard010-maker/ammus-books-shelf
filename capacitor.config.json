@@ -1,6 +1,6 @@
 {
-  "appId": "com.luminabookshelf.app",
-  "appName": "Lumina Bookshelf",
+  "appId": "com.ammusbookshelf.app",
+  "appName": "Ammu's Bookshelf",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
