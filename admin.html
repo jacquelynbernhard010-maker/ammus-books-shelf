@@ -63,12 +63,23 @@
             <p class="text-sm text-[#6b584d] mb-4">Upload an .epub, .pdf, or .mobi file. Title, author, and cover are detected automatically.</p>
 
             <form id="uploadBookForm" class="space-y-4">
-                <input type="file" id="bookFileInput" accept=".epub,.pdf,.mobi,.azw,.azw3,application/pdf,application/epub+zip,application/x-mobipocket-ebook" required hidden>
+                <input type="file" id="bookFileInput" multiple accept=".epub,.pdf,.mobi,.azw,.azw3,application/pdf,application/epub+zip,application/x-mobipocket-ebook" required hidden>
 
                 <div id="dropZone" class="border-2 border-dashed border-[#2c221e] rounded-xl p-6 text-center bg-[#fdfaf3] cursor-pointer hover:bg-[#f8f2e2] transition-colors">
                     <img src="assets/images/icons/book_stack.png" alt="" class="w-10 h-8 pixel-art-img mx-auto mb-2 select-none">
-                    <p class="font-bold text-base text-[#2c221e]">Click here to choose a book file</p>
-                    <p class="text-xs text-[#8c786c]">or drag and drop .epub / .pdf / .mobi</p>
+                    <p class="font-bold text-base text-[#2c221e]">Click here to choose one or multiple book files</p>
+                    <p class="text-xs text-[#8c786c]">or drag and drop .epub / .pdf / .mobi files (select multiple for bulk upload)</p>
+                </div>
+
+                <div id="bulkUploadProgressSection" class="p-4 bg-[#fdfaf3] border-2 border-[#2c221e] rounded-xl space-y-2 hidden">
+                    <div class="flex items-center justify-between text-xs font-bold text-[#2c221e]">
+                        <span id="bulkProgressCount">0 of 0 books processed</span>
+                        <span id="bulkProgressPercent">0%</span>
+                    </div>
+                    <div class="w-full h-3 bg-[#ede2cf] rounded-full border border-[#2c221e] overflow-hidden">
+                        <div id="bulkProgressBar" class="h-full bg-[#81b29a] rounded-full transition-all duration-200" style="width: 0%;"></div>
+                    </div>
+                    <p id="bulkProgressSub" class="text-xs text-[#5c4a3e] truncate">Preparing bulk upload...</p>
                 </div>
 
                 <div id="fileBanner" class="p-3 bg-[#faedcd] border-2 border-[#2c221e] rounded-lg flex items-center justify-between hidden">

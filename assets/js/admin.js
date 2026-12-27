@@ -35,6 +35,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const uploadCoverPlaceholder = document.getElementById('uploadCoverPlaceholder');
     const useDetectedCoverCheckbox = document.getElementById('useDetectedCoverCheckbox');
     const customCoverInput = document.getElementById('customCoverInput');
+    const bulkUploadProgressSection = document.getElementById('bulkUploadProgressSection');
+    const bulkProgressCount = document.getElementById('bulkProgressCount');
+    const bulkProgressPercent = document.getElementById('bulkProgressPercent');
+    const bulkProgressBar = document.getElementById('bulkProgressBar');
+    const bulkProgressSub = document.getElementById('bulkProgressSub');
 
     // Media Upload Controls
     const uploadMediaForm = document.getElementById('uploadMediaForm');
@@ -104,6 +109,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    function filterValidBookFiles(rawFileList) {
+        return Array.from(rawFileList || []).filter(f => {
+            const name = (f.name || '').toLowerCase();
+            return (
+                name.endsWith('.epub') ||
+                name.endsWith('.pdf') ||
+                name.endsWith('.mobi') ||
+                name.endsWith('.azw') ||
+                name.endsWith('.azw3')
+            ) && !name.startsWith('._') && !name.startsWith('.');
+        });
+    }
+
+    function handleFilesInput(rawFileList) {
+        const files = filterValidBookFiles(rawFileList);
+        if (files.length === 0) {
+            alert('Please choose .epub, .pdf, or .mobi book files.');
+            return;
+        }
+        if (files.length === 1) {
+            handleBookFileSelected(files[0]);
+        } else {
+            processBulkBookFiles(files);
+        }
+    }
+
     // --- Book Upload Events ---
     dropZone.addEventListener('click', () => bookFileInput.click());
     dropZone.addEventListener('dragover', (e) => {
@@ -115,12 +146,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         e.preventDefault();
         dropZone.classList.remove('bg-[#f8f2e2]');
         if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-            handleBookFileSelected(e.dataTransfer.files[0]);
+            handleFilesInput(e.dataTransfer.files);
         }
     });
     bookFileInput.addEventListener('change', (e) => {
         if (e.target.files && e.target.files.length > 0) {
-            handleBookFileSelected(e.target.files[0]);
+            handleFilesInput(e.target.files);
         }
     });
     btnRemoveFile.addEventListener('click', resetBookForm);
@@ -163,6 +194,80 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (fn && bfn && fn === bfn) return true;
             return t && bt === t && (!a || a === 'unknown author' || !ba || ba === 'unknown author' || ba === a);
         });
+    }
+
+    async function processBulkBookFiles(bookFiles) {
+        dropZone.classList.add('hidden');
+        fileBanner.classList.add('hidden');
+        uploadCoverPreviewSection.classList.add('hidden');
+        btnSubmitBook.disabled = true;
+        if (bulkUploadProgressSection) bulkUploadProgressSection.classList.remove('hidden');
+
+        let successCount = 0;
+        let skippedCount = 0;
+        let failedCount = 0;
+        const existingBooks = await window.storageEngine.getBooks('all');
+        const total = bookFiles.length;
+
+        for (let i = 0; i < total; i++) {
+            const file = bookFiles[i];
+            const pct = Math.round((i / total) * 100);
+            if (bulkProgressBar) bulkProgressBar.style.width = `${pct}%`;
+            if (bulkProgressPercent) bulkProgressPercent.textContent = `${pct}%`;
+            if (bulkProgressCount) bulkProgressCount.textContent = `${i + 1} of ${total} books`;
+            if (bulkProgressSub) bulkProgressSub.textContent = `Extracting & uploading: ${file.name}`;
+
+            try {
+                let extracted = null;
+                if (window.EpubExtractor) {
+                    try {
+                        extracted = await window.EpubExtractor.extract(file);
+                    } catch (extErr) {
+                        console.warn('Metadata extractor fallback for', file.name, extErr);
+                    }
+                }
+
+                const title = cleanTitle((extracted && extracted.title) ? extracted.title : file.name);
+                const author = (extracted && extracted.author) ? extracted.author : 'Unknown Author';
+
+                if (isDuplicateBook(existingBooks, title, author, file.name)) {
+                    skippedCount++;
+                    continue;
+                }
+
+                const coverUrl = (extracted && (extracted.cover_url || extracted.coverUrl)) || '';
+                const description = (extracted && extracted.description) ? extracted.description : '';
+
+                await window.storageEngine.saveBook({
+                    file,
+                    title,
+                    author,
+                    description,
+                    cover_url: coverUrl
+                });
+
+                existingBooks.push({ title, author, file_name: file.name });
+                successCount++;
+            } catch (err) {
+                failedCount++;
+                console.error('Bulk upload failed for', file.name, err);
+            }
+        }
+
+        if (bulkProgressBar) bulkProgressBar.style.width = '100%';
+        if (bulkProgressPercent) bulkProgressPercent.textContent = '100%';
+        if (bulkProgressCount) bulkProgressCount.textContent = `Finished (${successCount} uploaded, ${skippedCount} skipped)`;
+        if (bulkProgressSub) bulkProgressSub.textContent = 'Refreshing library...';
+
+        await renderManageLibraryList();
+        resetBookForm();
+        btnSubmitBook.disabled = false;
+        if (bulkUploadProgressSection) bulkUploadProgressSection.classList.add('hidden');
+
+        const parts = [`${successCount} uploaded`];
+        if (skippedCount > 0) parts.push(`${skippedCount} duplicate${skippedCount === 1 ? '' : 's'} skipped`);
+        if (failedCount > 0) parts.push(`${failedCount} failed`);
+        alert(`Bulk upload complete: ${parts.join(', ')}.`);
     }
 
     async function handleBookFileSelected(file) {
