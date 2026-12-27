@@ -11,6 +11,27 @@ class StorageEngine {
         this.db = null;
         this.lastSyncError = null;
         this._pendingDownloads = new Map();
+        this._driveConfigured = null;
+    }
+
+    async isDriveConfigured() {
+        if (this._driveConfigured !== null) return this._driveConfigured;
+        if (!this._shouldUseProxy()) {
+            this._driveConfigured = false;
+            return false;
+        }
+        try {
+            const res = await fetch('/api/gdrive?action=status', { cache: 'no-store' });
+            if (!res.ok) {
+                this._driveConfigured = false;
+                return false;
+            }
+            const data = await res.json();
+            this._driveConfigured = Boolean(data && data.configured);
+            return this._driveConfigured;
+        } catch (e) {
+            return false;
+        }
     }
 
     getSupabaseConfig() {
@@ -290,14 +311,56 @@ class StorageEngine {
         } catch (e) {}
     }
 
-    // --- BOOKS API (Supabase + Local Cache) ---
+    // --- BOOKS API (Google Drive / Supabase + Local Cache) ---
 
     async getBooks(shelfId = 'all', searchQuery = '') {
         const { url, isEnabled } = this.getSupabaseConfig();
+        const driveEnabled = await this.isDriveConfigured();
         let books = [];
         this.lastSyncError = null;
 
-        if (isEnabled) {
+        if (driveEnabled) {
+            try {
+                const res = await fetch('/api/gdrive?action=list', { cache: 'no-store' });
+                if (!res.ok) {
+                    throw new Error(`Google Drive fetch failed (${res.status})`);
+                }
+                const payload = await res.json();
+                const remoteBooks = Array.isArray(payload.books) ? payload.books : [];
+                const localBooks = await this.getLocalBooks();
+                const localById = new Map(localBooks.map(b => [String(b.id), b]));
+
+                const remoteIds = new Set(remoteBooks.map(b => String(b.id)));
+                for (const lb of localBooks) {
+                    if (String(lb.id).startsWith('gdrive_') && !remoteIds.has(String(lb.id))) {
+                        await this.deleteLocalBook(lb.id);
+                    }
+                }
+
+                books = [];
+                for (const rb of remoteBooks) {
+                    const existing = localById.get(String(rb.id));
+                    const merged = Object.assign({}, rb, {
+                        title: (existing && existing._metaExtracted && existing.title) ? existing.title : rb.title,
+                        author: (existing && existing._metaExtracted && existing.author) ? existing.author : rb.author,
+                        description: (existing && existing.description) ? existing.description : rb.description,
+                        cover_url: (existing && existing.cover_url) ? existing.cover_url : rb.cover_url,
+                        is_favorite: Boolean(existing && existing.is_favorite),
+                        reading_progress: existing ? (existing.reading_progress || 0) : 0,
+                        last_cfi: existing ? (existing.last_cfi || '') : '',
+                        bookmarks: existing && Array.isArray(existing.bookmarks) ? existing.bookmarks : [],
+                        _metaExtracted: Boolean(existing && existing._metaExtracted),
+                        file_blob: existing && existing.file_blob ? existing.file_blob : undefined
+                    });
+                    await this.putLocalBook(merged);
+                    books.push(merged);
+                }
+            } catch (err) {
+                console.warn('Could not sync from Google Drive, using offline cache:', err);
+                this.lastSyncError = err.message || 'Offline';
+                books = await this.getLocalBooks();
+            }
+        } else if (isEnabled) {
             try {
                 const res = await fetch(this._buildSupabaseEndpoint(url, '/rest/v1/books?select=*&order=created_at.desc'), {
                     method: 'GET',
@@ -373,6 +436,9 @@ class StorageEngine {
     async getBook(id) {
         id = isNaN(id) ? id : parseInt(id, 10);
         const localBook = await this.getLocalBook(id);
+        if (String(id).startsWith('gdrive_')) {
+            return this._normalizeBookUrls(localBook);
+        }
         const { url, isEnabled } = this.getSupabaseConfig();
 
         if (isEnabled) {
@@ -435,6 +501,36 @@ class StorageEngine {
                 const blob = await resp.blob();
                 await this.cacheBookBlob(book.id, blob);
                 book.file_blob = blob;
+
+                if (String(book.id).startsWith('gdrive_') && !book._metaExtracted && window.EpubExtractor) {
+                    try {
+                        const fileObj = new File([blob], book.file_name || `${book.title || 'book'}.${book.file_type || 'epub'}`, {
+                            type: blob.type || 'application/epub+zip'
+                        });
+                        const extracted = await window.EpubExtractor.extract(fileObj);
+                        const metaUpdates = { _metaExtracted: true };
+                        if (extracted.title) {
+                            metaUpdates.title = extracted.title;
+                            book.title = extracted.title;
+                        }
+                        if (extracted.author) {
+                            metaUpdates.author = extracted.author;
+                            book.author = extracted.author;
+                        }
+                        if (extracted.cover_url) {
+                            metaUpdates.cover_url = extracted.cover_url;
+                            book.cover_url = extracted.cover_url;
+                        }
+                        if (extracted.description) {
+                            metaUpdates.description = extracted.description;
+                            book.description = extracted.description;
+                        }
+                        await this.updateLocalBook(book.id, metaUpdates);
+                    } catch (metaErr) {
+                        console.warn('Could not extract metadata from cached Drive book:', metaErr);
+                    }
+                }
+
                 return blob;
             } finally {
                 this._pendingDownloads.delete(key);
@@ -587,6 +683,7 @@ class StorageEngine {
     }
 
     async _patchSupabaseBook(id, updates) {
+        if (String(id).startsWith('gdrive_')) return;
         const { url, isEnabled } = this.getSupabaseConfig();
         if (!isEnabled) return;
 

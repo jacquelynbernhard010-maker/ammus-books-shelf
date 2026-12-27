@@ -3,7 +3,7 @@
  * Provides offline shell caching and instant load times.
  */
 
-const CACHE_NAME = 'ammus-bookshelf-v1.3';
+const CACHE_NAME = 'ammus-bookshelf-v1.4';
 
 const PRECACHE_ASSETS = [
     './',
@@ -68,7 +68,7 @@ self.addEventListener('fetch', (event) => {
 
     // Ignore non-http requests (chrome-extension, etc) and Supabase/API proxy calls
     if (!req.url.startsWith('http')) return;
-    if (req.url.includes('supabase.co') || req.url.includes('/rest/v1/') || req.url.includes('/storage/v1/') || req.url.includes('/api/supabase')) return;
+    if (req.url.includes('supabase.co') || req.url.includes('/rest/v1/') || req.url.includes('/storage/v1/') || req.url.includes('/api/supabase') || req.url.includes('/api/gdrive')) return;
 
     // HTML documents: try network first, fallback to cached offline shell
     if (req.headers.get('accept') && req.headers.get('accept').includes('text/html')) {
