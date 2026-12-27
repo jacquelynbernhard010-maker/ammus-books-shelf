@@ -52,6 +52,49 @@ class StorageEngine {
         }
     }
 
+    _shouldUseProxy() {
+        if (typeof window === 'undefined') return false;
+        if (window.Capacitor) return false;
+        const proto = window.location.protocol;
+        const host = window.location.hostname;
+        return (proto === 'https:' || proto === 'http:') && host !== 'localhost' && host !== '127.0.0.1';
+    }
+
+    _buildSupabaseEndpoint(baseUrl, pathAndQuery) {
+        if (this._shouldUseProxy()) {
+            try {
+                const parsed = new URL(baseUrl);
+                if (/^[a-z0-9-]+\.supabase\.co$/i.test(parsed.hostname)) {
+                    return `/api/supabase?host=${encodeURIComponent(parsed.hostname)}&path=${encodeURIComponent(pathAndQuery)}`;
+                }
+            } catch (e) {}
+        }
+        return `${baseUrl}${pathAndQuery}`;
+    }
+
+    _toProxyAssetUrl(assetUrl) {
+        if (!assetUrl || typeof assetUrl !== 'string' || !this._shouldUseProxy()) return assetUrl;
+        const m = assetUrl.match(/^https:\/\/([a-z0-9-]+\.supabase\.co)(\/(?:storage|rest)\/v1\/.*)$/i);
+        if (!m) return assetUrl;
+        return `/api/supabase?host=${encodeURIComponent(m[1])}&path=${encodeURIComponent(m[2])}`;
+    }
+
+    _normalizeBookUrls(book) {
+        if (!book) return book;
+        return Object.assign({}, book, {
+            file_url: this._toProxyAssetUrl(book.file_url),
+            cover_url: this._toProxyAssetUrl(book.cover_url)
+        });
+    }
+
+    _normalizeMediaUrls(item) {
+        if (!item) return item;
+        return Object.assign({}, item, {
+            poster_url: this._toProxyAssetUrl(item.poster_url),
+            video_url: this._toProxyAssetUrl(item.video_url)
+        });
+    }
+
     _supabaseHeaders(extra = {}) {
         const { key } = this.getSupabaseConfig();
         return Object.assign({
@@ -67,7 +110,8 @@ class StorageEngine {
             return { ok: false, error: 'Please enter both Supabase URL and Anon Key.' };
         }
         try {
-            const res = await fetch(`${cleanUrl}/rest/v1/books?select=id&limit=1`, {
+            const endpoint = this._buildSupabaseEndpoint(cleanUrl, '/rest/v1/books?select=id&limit=1');
+            const res = await fetch(endpoint, {
                 method: 'GET',
                 headers: {
                     'apikey': cleanKey,
@@ -255,7 +299,7 @@ class StorageEngine {
 
         if (isEnabled) {
             try {
-                const res = await fetch(`${url}/rest/v1/books?select=*&order=created_at.desc`, {
+                const res = await fetch(this._buildSupabaseEndpoint(url, '/rest/v1/books?select=*&order=created_at.desc'), {
                     method: 'GET',
                     headers: this._supabaseHeaders({ 'Cache-Control': 'no-cache' })
                 });
@@ -323,17 +367,15 @@ class StorageEngine {
             );
         }
 
-        return books;
+        return books.map(b => this._normalizeBookUrls(b));
     }
-
-    async getBook(id) {
         id = isNaN(id) ? id : parseInt(id, 10);
         const localBook = await this.getLocalBook(id);
         const { url, isEnabled } = this.getSupabaseConfig();
 
         if (isEnabled) {
             try {
-                const res = await fetch(`${url}/rest/v1/books?id=eq.${encodeURIComponent(id)}&select=*`, {
+                const res = await fetch(this._buildSupabaseEndpoint(url, `/rest/v1/books?id=eq.${encodeURIComponent(id)}&select=*`), {
                     method: 'GET',
                     headers: this._supabaseHeaders()
                 });
@@ -347,7 +389,7 @@ class StorageEngine {
                             file_blob: localBook && localBook.file_blob ? localBook.file_blob : undefined
                         });
                         await this.putLocalBook(merged);
-                        return merged;
+                        return this._normalizeBookUrls(merged);
                     }
                 }
             } catch (err) {
@@ -355,7 +397,7 @@ class StorageEngine {
             }
         }
 
-        return localBook;
+        return this._normalizeBookUrls(localBook);
     }
 
     async cacheBookBlob(id, blob) {
@@ -404,7 +446,7 @@ class StorageEngine {
     async _uploadToSupabaseStorage(blobOrFile, storagePath, contentType) {
         const { url } = this.getSupabaseConfig();
         const encodedPath = storagePath.split('/').map(encodeURIComponent).join('/');
-        const res = await fetch(`${url}/storage/v1/object/books/${encodedPath}`, {
+        const res = await fetch(this._buildSupabaseEndpoint(url, `/storage/v1/object/books/${encodedPath}`), {
             method: 'POST',
             headers: this._supabaseHeaders({
                 'Content-Type': contentType || 'application/octet-stream',
@@ -478,7 +520,7 @@ class StorageEngine {
                 sort_order: timestamp
             };
 
-            const res = await fetch(`${url}/rest/v1/books`, {
+            const res = await fetch(this._buildSupabaseEndpoint(url, '/rest/v1/books'), {
                 method: 'POST',
                 headers: this._supabaseHeaders({
                     'Content-Type': 'application/json',
@@ -540,7 +582,7 @@ class StorageEngine {
         if (Object.keys(cleanUpdates).length === 0) return;
 
         try {
-            await fetch(`${url}/rest/v1/books?id=eq.${encodeURIComponent(id)}`, {
+            await fetch(this._buildSupabaseEndpoint(url, `/rest/v1/books?id=eq.${encodeURIComponent(id)}`), {
                 method: 'PATCH',
                 headers: this._supabaseHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify(cleanUpdates)
@@ -600,19 +642,22 @@ class StorageEngine {
 
         if (isEnabled) {
             // Try removing storage file if it belongs to our Supabase bucket
-            if (book && book.file_url && book.file_url.includes('/storage/v1/object/public/books/')) {
+            if (book && book.file_url) {
                 try {
-                    const relPath = book.file_url.split('/storage/v1/object/public/books/')[1];
-                    if (relPath) {
-                        await fetch(`${url}/storage/v1/object/books/${relPath}`, {
-                            method: 'DELETE',
-                            headers: this._supabaseHeaders()
-                        });
+                    const decodedUrl = decodeURIComponent(book.file_url);
+                    if (decodedUrl.includes('/storage/v1/object/public/books/')) {
+                        const relPath = decodedUrl.split('/storage/v1/object/public/books/')[1];
+                        if (relPath) {
+                            await fetch(this._buildSupabaseEndpoint(url, `/storage/v1/object/books/${relPath}`), {
+                                method: 'DELETE',
+                                headers: this._supabaseHeaders()
+                            });
+                        }
                     }
                 } catch (e) {}
             }
 
-            const res = await fetch(`${url}/rest/v1/books?id=eq.${encodeURIComponent(id)}`, {
+            const res = await fetch(this._buildSupabaseEndpoint(url, `/rest/v1/books?id=eq.${encodeURIComponent(id)}`), {
                 method: 'DELETE',
                 headers: this._supabaseHeaders()
             });
@@ -719,7 +764,7 @@ class StorageEngine {
 
         if (isEnabled) {
             try {
-                const res = await fetch(`${url}/rest/v1/media?select=*&order=created_at.desc`, {
+                const res = await fetch(this._buildSupabaseEndpoint(url, '/rest/v1/media?select=*&order=created_at.desc'), {
                     method: 'GET',
                     headers: this._supabaseHeaders({ 'Cache-Control': 'no-cache' })
                 });
@@ -764,7 +809,7 @@ class StorageEngine {
             );
         }
 
-        return items;
+        return items.map(m => this._normalizeMediaUrls(m));
     }
 
     async getMediaItem(id) {
@@ -773,7 +818,7 @@ class StorageEngine {
 
         if (isEnabled) {
             try {
-                const res = await fetch(`${url}/rest/v1/media?id=eq.${encodeURIComponent(id)}&select=*`, {
+                const res = await fetch(this._buildSupabaseEndpoint(url, `/rest/v1/media?id=eq.${encodeURIComponent(id)}&select=*`), {
                     method: 'GET',
                     headers: this._supabaseHeaders()
                 });
@@ -785,7 +830,7 @@ class StorageEngine {
                             episodes: Array.isArray(rows[0].episodes) ? rows[0].episodes : []
                         });
                         await this.putLocalMedia(item);
-                        return item;
+                        return this._normalizeMediaUrls(item);
                     }
                 }
             } catch (err) {
@@ -793,7 +838,7 @@ class StorageEngine {
             }
         }
 
-        return this.getLocalMediaItem(id);
+        return this._normalizeMediaUrls(await this.getLocalMediaItem(id));
     }
 
     async uploadAssetToSupabase(file, folder = 'media') {
@@ -829,7 +874,7 @@ class StorageEngine {
         };
 
         if (isEnabled) {
-            const res = await fetch(`${url}/rest/v1/media`, {
+            const res = await fetch(this._buildSupabaseEndpoint(url, '/rest/v1/media'), {
                 method: 'POST',
                 headers: this._supabaseHeaders({
                     'Content-Type': 'application/json',
@@ -862,7 +907,7 @@ class StorageEngine {
 
         if (isEnabled) {
             try {
-                await fetch(`${url}/rest/v1/media?id=eq.${encodeURIComponent(id)}`, {
+                await fetch(this._buildSupabaseEndpoint(url, `/rest/v1/media?id=eq.${encodeURIComponent(id)}`), {
                     method: 'PATCH',
                     headers: this._supabaseHeaders({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify(updates)
@@ -878,7 +923,7 @@ class StorageEngine {
         const { url, isEnabled } = this.getSupabaseConfig();
 
         if (isEnabled) {
-            const res = await fetch(`${url}/rest/v1/media?id=eq.${encodeURIComponent(id)}`, {
+            const res = await fetch(this._buildSupabaseEndpoint(url, `/rest/v1/media?id=eq.${encodeURIComponent(id)}`), {
                 method: 'DELETE',
                 headers: this._supabaseHeaders()
             });
