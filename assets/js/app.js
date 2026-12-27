@@ -74,7 +74,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const uploadCoverPlaceholder = document.getElementById('uploadCoverPlaceholder');
     const useDetectedCoverCheckbox = document.getElementById('useDetectedCoverCheckbox');
     const customCoverInput = document.getElementById('customCoverInput');
-    const customCoverUrlInput = document.getElementById('customCoverUrlInput');
 
     // Supabase Settings inside Manage Modal
     const supabaseStatusBadge = document.getElementById('supabaseStatusBadge');
@@ -209,7 +208,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const reader = new FileReader();
             reader.onload = (ev) => {
                 state.customCoverUrl = ev.target.result;
-                if (customCoverUrlInput) customCoverUrlInput.value = '';
                 if (useDetectedCoverCheckbox) useDetectedCoverCheckbox.checked = true;
                 updateUploadCoverPreview(state.customCoverUrl);
             };
@@ -217,24 +215,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    if (customCoverUrlInput) {
-        customCoverUrlInput.addEventListener('input', () => {
-            const url = customCoverUrlInput.value.trim();
-            if (url) {
-                state.customCoverUrl = '';
-                if (useDetectedCoverCheckbox) useDetectedCoverCheckbox.checked = true;
-                updateUploadCoverPreview(url);
-            } else {
-                const activeCover = state.customCoverUrl || state.detectedCoverUrl;
-                updateUploadCoverPreview(useDetectedCoverCheckbox && useDetectedCoverCheckbox.checked ? activeCover : '');
-            }
-        });
-    }
-
     if (useDetectedCoverCheckbox) {
         useDetectedCoverCheckbox.addEventListener('change', () => {
-            const pastedUrl = customCoverUrlInput ? customCoverUrlInput.value.trim() : '';
-            const activeCover = pastedUrl || state.customCoverUrl || state.detectedCoverUrl;
+            const activeCover = state.customCoverUrl || state.detectedCoverUrl;
             updateUploadCoverPreview(useDetectedCoverCheckbox.checked ? activeCover : '');
         });
     }
@@ -685,11 +668,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         btnSubmitUpload.disabled = true;
 
         try {
-            const pastedUrl = customCoverUrlInput ? customCoverUrlInput.value.trim() : '';
             let finalCover = '';
-            if (pastedUrl) {
-                finalCover = pastedUrl;
-            } else if (useDetectedCoverCheckbox && useDetectedCoverCheckbox.checked) {
+            if (useDetectedCoverCheckbox && useDetectedCoverCheckbox.checked) {
                 finalCover = state.customCoverUrl || state.detectedCoverUrl || '';
             }
 

@@ -34,7 +34,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const uploadCoverPlaceholder = document.getElementById('uploadCoverPlaceholder');
     const useDetectedCoverCheckbox = document.getElementById('useDetectedCoverCheckbox');
     const customCoverInput = document.getElementById('customCoverInput');
-    const customCoverUrlInput = document.getElementById('customCoverUrlInput');
 
     // Media Upload Controls
     const uploadMediaForm = document.getElementById('uploadMediaForm');
@@ -131,30 +130,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const reader = new FileReader();
         reader.onload = (ev) => {
             state.customCoverUrl = ev.target.result;
-            if (customCoverUrlInput) customCoverUrlInput.value = '';
             useDetectedCoverCheckbox.checked = true;
             updateCoverPreview(state.customCoverUrl);
         };
         reader.readAsDataURL(img);
     });
 
-    if (customCoverUrlInput) {
-        customCoverUrlInput.addEventListener('input', () => {
-            const url = customCoverUrlInput.value.trim();
-            if (url) {
-                state.customCoverUrl = '';
-                useDetectedCoverCheckbox.checked = true;
-                updateCoverPreview(url);
-            } else {
-                const activeCover = state.customCoverUrl || state.detectedCoverUrl;
-                updateCoverPreview(useDetectedCoverCheckbox.checked ? activeCover : '');
-            }
-        });
-    }
-
     useDetectedCoverCheckbox.addEventListener('change', () => {
-        const pastedUrl = customCoverUrlInput ? customCoverUrlInput.value.trim() : '';
-        const activeCover = pastedUrl || state.customCoverUrl || state.detectedCoverUrl;
+        const activeCover = state.customCoverUrl || state.detectedCoverUrl;
         updateCoverPreview(useDetectedCoverCheckbox.checked ? activeCover : '');
     });
 
@@ -228,11 +211,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         btnSubmitBook.disabled = true;
 
         try {
-            const pastedUrl = customCoverUrlInput ? customCoverUrlInput.value.trim() : '';
             let coverUrl = '';
-            if (pastedUrl) {
-                coverUrl = pastedUrl;
-            } else if (useDetectedCoverCheckbox.checked) {
+            if (useDetectedCoverCheckbox.checked) {
                 coverUrl = state.customCoverUrl || state.detectedCoverUrl || '';
             }
             await window.storageEngine.saveBook({
