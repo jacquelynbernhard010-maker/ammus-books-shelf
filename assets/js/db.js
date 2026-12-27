@@ -369,6 +369,8 @@ class StorageEngine {
 
         return books.map(b => this._normalizeBookUrls(b));
     }
+
+    async getBook(id) {
         id = isNaN(id) ? id : parseInt(id, 10);
         const localBook = await this.getLocalBook(id);
         const { url, isEnabled } = this.getSupabaseConfig();
