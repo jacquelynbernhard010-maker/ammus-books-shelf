@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         selectedFile: null,
         detectedCoverUrl: '',
         customCoverUrl: '',
+        extractedDescription: '',
         posterFile: null
     };
 
@@ -141,6 +142,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateCoverPreview(useDetectedCoverCheckbox.checked ? activeCover : '');
     });
 
+    function cleanTitle(raw) {
+        if (!raw) return 'Untitled';
+        return raw
+            .replace(/\.[^/.]+$/, '')
+            .replace(/[_-]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function isDuplicateBook(existingBooks, title, author, fileName) {
+        const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const t = norm(title);
+        const a = norm(author);
+        const fn = norm(fileName);
+        return existingBooks.some(b => {
+            const bt = norm(b.title);
+            const ba = norm(b.author);
+            const bfn = norm(b.file_name);
+            if (fn && bfn && fn === bfn) return true;
+            return t && bt === t && (!a || a === 'unknown author' || !ba || ba === 'unknown author' || ba === a);
+        });
+    }
+
     async function handleBookFileSelected(file) {
         const ext = file.name.split('.').pop().toLowerCase();
         if (!['epub', 'pdf', 'mobi', 'azw', 'azw3'].includes(ext)) {
@@ -150,27 +174,33 @@ document.addEventListener('DOMContentLoaded', async () => {
         state.selectedFile = file;
         state.detectedCoverUrl = '';
         state.customCoverUrl = '';
+        state.extractedDescription = '';
 
         fileNameLabel.textContent = file.name;
         fileBanner.classList.remove('hidden');
         dropZone.classList.add('hidden');
 
-        bookTitleInput.value = file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' ');
-        bookAuthorInput.value = '';
+        bookTitleInput.value = cleanTitle(file.name);
+        bookAuthorInput.value = 'Unknown Author';
 
-        if (ext === 'epub' && window.EpubExtractor) {
+        if (window.EpubExtractor) {
             try {
-                const meta = await window.EpubExtractor.extract(file);
-                if (meta.title) bookTitleInput.value = meta.title;
-                if (meta.author) bookAuthorInput.value = meta.author;
-                if (meta.coverUrl) state.detectedCoverUrl = meta.coverUrl;
-            } catch (e) {}
+                const extracted = await window.EpubExtractor.extract(file);
+                if (extracted.title) bookTitleInput.value = cleanTitle(extracted.title);
+                if (extracted.author) bookAuthorInput.value = extracted.author;
+                if (extracted.cover_url || extracted.coverUrl) {
+                    state.detectedCoverUrl = extracted.cover_url || extracted.coverUrl;
+                }
+                if (extracted.description) state.extractedDescription = extracted.description;
+            } catch (e) {
+                console.warn('Metadata extraction failed:', e);
+            }
         } else if (['mobi', 'azw', 'azw3'].includes(ext) && window.MobiParser) {
             try {
                 const meta = await window.MobiParser.extractMetadata(file);
-                if (meta.title) bookTitleInput.value = meta.title;
+                if (meta.title) bookTitleInput.value = cleanTitle(meta.title);
                 if (meta.author) bookAuthorInput.value = meta.author;
-                if (meta.coverUrl) state.detectedCoverUrl = meta.coverUrl;
+                if (meta.cover_url || meta.coverUrl) state.detectedCoverUrl = meta.cover_url || meta.coverUrl;
             } catch (e) {}
         }
 
@@ -211,14 +241,28 @@ document.addEventListener('DOMContentLoaded', async () => {
         btnSubmitBook.disabled = true;
 
         try {
+            const title = cleanTitle(bookTitleInput.value.trim() || state.selectedFile.name);
+            const author = bookAuthorInput.value.trim() || 'Unknown Author';
+
+            const existingBooks = await window.storageEngine.getBooks('all');
+            if (isDuplicateBook(existingBooks, title, author, state.selectedFile.name)) {
+                const keepBoth = confirm(`"${title}" is already on the shelf.\n\nPress OK to add another copy, or Cancel to skip.`);
+                if (!keepBoth) {
+                    btnSubmitBook.textContent = orig;
+                    btnSubmitBook.disabled = false;
+                    return;
+                }
+            }
+
             let coverUrl = '';
             if (useDetectedCoverCheckbox.checked) {
                 coverUrl = state.customCoverUrl || state.detectedCoverUrl || '';
             }
             await window.storageEngine.saveBook({
                 file: state.selectedFile,
-                title: bookTitleInput.value.trim(),
-                author: bookAuthorInput.value.trim() || 'Unknown Author',
+                title,
+                author,
+                description: state.extractedDescription || '',
                 cover_url: coverUrl
             });
             resetBookForm();

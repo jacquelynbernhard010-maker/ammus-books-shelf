@@ -615,7 +615,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const meta = await window.EpubExtractor.extract(file);
                 if (meta.title) bookTitleInput.value = meta.title;
                 if (meta.author) bookAuthorInput.value = meta.author;
-                if (meta.coverUrl) state.detectedCoverUrl = meta.coverUrl;
+                if (meta.cover_url || meta.coverUrl) state.detectedCoverUrl = meta.cover_url || meta.coverUrl;
             } catch (err) {
                 console.warn('EPUB metadata extraction failed:', err);
             }
@@ -624,7 +624,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const meta = await window.MobiParser.extractMetadata(file);
                 if (meta.title) bookTitleInput.value = meta.title;
                 if (meta.author) bookAuthorInput.value = meta.author;
-                if (meta.coverUrl) state.detectedCoverUrl = meta.coverUrl;
+                if (meta.cover_url || meta.coverUrl) state.detectedCoverUrl = meta.cover_url || meta.coverUrl;
             } catch (err) {
                 console.warn('MOBI metadata extraction failed:', err);
             }
