@@ -205,7 +205,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         let successCount = 0;
         let skippedCount = 0;
-        let failedCount = 0;
+        const failedItems = [];
         const existingBooks = await window.storageEngine.getBooks('all');
         const total = bookFiles.length;
 
@@ -249,7 +249,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 existingBooks.push({ title, author, file_name: file.name });
                 successCount++;
             } catch (err) {
-                failedCount++;
+                failedItems.push({ name: file.name, reason: err && err.message ? err.message : 'Upload failed' });
                 console.error('Bulk upload failed for', file.name, err);
             }
         }
@@ -266,8 +266,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const parts = [`${successCount} uploaded`];
         if (skippedCount > 0) parts.push(`${skippedCount} duplicate${skippedCount === 1 ? '' : 's'} skipped`);
-        if (failedCount > 0) parts.push(`${failedCount} failed`);
-        alert(`Bulk upload complete: ${parts.join(', ')}.`);
+        if (failedItems.length > 0) parts.push(`${failedItems.length} failed`);
+        let summary = `Bulk upload complete: ${parts.join(', ')}.`;
+        if (failedItems.length > 0) {
+            summary += '\n\nFailed files:\n' + failedItems.map(f => `• ${f.name}: ${f.reason}`).join('\n');
+        }
+        alert(summary);
     }
 
     async function handleBookFileSelected(file) {

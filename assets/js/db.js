@@ -448,14 +448,34 @@ class StorageEngine {
     async _uploadToSupabaseStorage(blobOrFile, storagePath, contentType) {
         const { url } = this.getSupabaseConfig();
         const encodedPath = storagePath.split('/').map(encodeURIComponent).join('/');
-        const res = await fetch(this._buildSupabaseEndpoint(url, `/storage/v1/object/books/${encodedPath}`), {
+        const storageRelPath = `/storage/v1/object/books/${encodedPath}`;
+        const headers = this._supabaseHeaders({
+            'Content-Type': contentType || 'application/octet-stream',
+            'x-upsert': 'true'
+        });
+
+        // Vercel Serverless Functions cap request bodies at ~4.5 MB.
+        // Use the proxy for files <= 4 MB, and upload larger files directly to Supabase.
+        const fileSize = blobOrFile && typeof blobOrFile.size === 'number' ? blobOrFile.size : 0;
+        const useProxy = this._shouldUseProxy() && fileSize <= 4 * 1024 * 1024;
+        const primaryEndpoint = useProxy
+            ? this._buildSupabaseEndpoint(url, storageRelPath)
+            : `${url}${storageRelPath}`;
+
+        let res = await fetch(primaryEndpoint, {
             method: 'POST',
-            headers: this._supabaseHeaders({
-                'Content-Type': contentType || 'application/octet-stream',
-                'x-upsert': 'true'
-            }),
+            headers,
             body: blobOrFile
         });
+
+        if (useProxy && res.status === 413) {
+            res = await fetch(`${url}${storageRelPath}`, {
+                method: 'POST',
+                headers,
+                body: blobOrFile
+            });
+        }
+
         if (!res.ok) {
             const errTxt = await res.text();
             throw new Error(`Storage upload failed (${res.status}): ${errTxt}`);
