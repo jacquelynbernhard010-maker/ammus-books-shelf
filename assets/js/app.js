@@ -304,7 +304,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (window.storageEngine.lastSyncError) {
             syncStatusBanner.textContent = 'Offline mode — showing items saved on this device.';
             syncStatusBanner.classList.remove('hidden');
+            if (navigator.onLine && !state._syncRetryScheduled) {
+                state._syncRetryScheduled = true;
+                setTimeout(() => {
+                    if (navigator.onLine && window.storageEngine.lastSyncError) {
+                        reloadData();
+                    }
+                }, 2500);
+            }
         } else {
+            state._syncRetryScheduled = false;
             syncStatusBanner.classList.add('hidden');
         }
 
@@ -727,4 +736,24 @@ document.addEventListener('DOMContentLoaded', async () => {
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
     }
+
+    // Auto-reconnect when switching Wi-Fi or coming back online
+    window.addEventListener('online', () => {
+        state._syncRetryScheduled = false;
+        setTimeout(() => {
+            reloadData();
+        }, 800);
+    });
+
+    window.addEventListener('offline', () => {
+        syncStatusBanner.textContent = 'Offline mode — showing items saved on this device.';
+        syncStatusBanner.classList.remove('hidden');
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && navigator.onLine && window.storageEngine.lastSyncError) {
+            state._syncRetryScheduled = false;
+            reloadData();
+        }
+    });
 });

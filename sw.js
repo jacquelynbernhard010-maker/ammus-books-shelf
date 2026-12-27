@@ -3,7 +3,7 @@
  * Provides offline shell caching and instant load times.
  */
 
-const CACHE_NAME = 'ammus-bookshelf-v1.1';
+const CACHE_NAME = 'ammus-bookshelf-v1.2';
 
 const PRECACHE_ASSETS = [
     './',
