@@ -3,7 +3,7 @@
  * Provides offline shell caching and instant load times.
  */
 
-const CACHE_NAME = 'ammus-bookshelf-v1.0';
+const CACHE_NAME = 'ammus-bookshelf-v1.1';
 
 const PRECACHE_ASSETS = [
     './',
@@ -81,14 +81,18 @@ self.addEventListener('fetch', (event) => {
                     }
                     return res;
                 })
-                .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+                .catch(() =>
+                    caches.match(req)
+                        .then((cached) => cached || caches.match(req, { ignoreSearch: true }))
+                        .then((cached) => cached || caches.match('./index.html'))
+                )
         );
         return;
     }
 
     // Static assets: cache-first with network background update (stale-while-revalidate)
     event.respondWith(
-        caches.match(req).then((cached) => {
+        caches.match(req).then((cached) => cached || caches.match(req, { ignoreSearch: true })).then((cached) => {
             const networkFetch = fetch(req).then((res) => {
                 if (res && res.status === 200) {
                     const copy = res.clone();

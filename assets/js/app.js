@@ -482,8 +482,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="simple-book-author">${escapeHtml(book.author || 'Unknown Author')}</div>
             </div>
             <div class="mt-2.5">
-                <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center justify-between gap-1.5 mb-1">
                     <span class="text-xs font-bold px-2 py-0.5 rounded-full border border-[#2c221e]/40 ${statusClass}">${statusLabel}</span>
+                    ${book.file_blob ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#e9f5db] text-[#2d6a4f] border border-[#2d6a4f]/30">Offline</span>' : ''}
                 </div>
                 <div class="w-full h-2 bg-[#ede2cf] rounded-full border border-[#2c221e]/50 overflow-hidden">
                     <div class="h-full bg-[#e07a5f] rounded-full" style="width: ${prog}%;"></div>
@@ -534,6 +535,38 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         updateFavoriteButtonUI(Boolean(book.is_favorite));
         readModal.classList.add('active');
+
+        const offlineBadgeEl = document.getElementById('modalOfflineStatus');
+        if (offlineBadgeEl) {
+            if (book.file_blob) {
+                offlineBadgeEl.textContent = 'Saved offline ✓';
+                offlineBadgeEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#2d6a4f]/30 bg-[#e9f5db] text-[#2d6a4f]';
+            } else if (book.file_url) {
+                offlineBadgeEl.textContent = 'Saving for offline...';
+                offlineBadgeEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#7f4f24]/30 bg-[#faedcd] text-[#7f4f24]';
+                const targetId = String(book.id);
+                window.storageEngine.ensureBookCached(book).then((blob) => {
+                    if (blob) {
+                        if (state.selectedBook && String(state.selectedBook.id) === targetId) {
+                            offlineBadgeEl.textContent = 'Saved offline ✓';
+                            offlineBadgeEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#2d6a4f]/30 bg-[#e9f5db] text-[#2d6a4f]';
+                        }
+                        renderShelf();
+                    } else if (state.selectedBook && String(state.selectedBook.id) === targetId) {
+                        offlineBadgeEl.textContent = 'Needs internet to download';
+                        offlineBadgeEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#9b2226]/30 bg-[#fde2e4] text-[#9b2226]';
+                    }
+                }).catch(() => {
+                    if (state.selectedBook && String(state.selectedBook.id) === targetId) {
+                        offlineBadgeEl.textContent = 'Needs internet to download';
+                        offlineBadgeEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#9b2226]/30 bg-[#fde2e4] text-[#9b2226]';
+                    }
+                });
+            } else {
+                offlineBadgeEl.textContent = 'Unavailable offline';
+                offlineBadgeEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#2c221e]/30 bg-[#ede2cf] text-[#5c4a3e]';
+            }
+        }
     }
 
     function updateFavoriteButtonUI(isFav) {

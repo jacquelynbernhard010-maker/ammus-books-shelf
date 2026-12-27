@@ -10,6 +10,7 @@ class StorageEngine {
         this.dbVersion = 3;
         this.db = null;
         this.lastSyncError = null;
+        this._pendingDownloads = new Map();
     }
 
     getSupabaseConfig() {
@@ -361,6 +362,43 @@ class StorageEngine {
         id = isNaN(id) ? id : parseInt(id, 10);
         if (!blob) return;
         await this.updateLocalBook(id, { file_blob: blob });
+    }
+
+    /**
+     * Ensure a book's binary file is cached in IndexedDB for offline reading.
+     * Deduplicates concurrent downloads for the same book ID.
+     */
+    async ensureBookCached(book) {
+        if (!book) return null;
+        if (book.file_blob) return book.file_blob;
+
+        const key = String(book.id);
+        if (this._pendingDownloads.has(key)) {
+            return this._pendingDownloads.get(key);
+        }
+
+        const task = (async () => {
+            try {
+                const local = await this.getLocalBook(isNaN(book.id) ? book.id : parseInt(book.id, 10));
+                if (local && local.file_blob) {
+                    book.file_blob = local.file_blob;
+                    return local.file_blob;
+                }
+                if (!book.file_url) return null;
+
+                const resp = await fetch(book.file_url);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const blob = await resp.blob();
+                await this.cacheBookBlob(book.id, blob);
+                book.file_blob = blob;
+                return blob;
+            } finally {
+                this._pendingDownloads.delete(key);
+            }
+        })();
+
+        this._pendingDownloads.set(key, task);
+        return task;
     }
 
     async _uploadToSupabaseStorage(blobOrFile, storagePath, contentType) {
